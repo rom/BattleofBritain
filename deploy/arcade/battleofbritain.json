@@ -1,0 +1,79 @@
+{
+  "id": "battleofbritain",
+  "title": "Battle of Britain: Skies of 1940",
+  "tagline": "The Few, the escort and the bombers",
+  "description": "Fly a Spitfire, a Hurricane, a German escort fighter or a bomber over the Channel in the summer of 1940. Three campaigns with thirty historical missions, dogfights from the cockpit, scrolling and isometric raids, gunner and bomb-aimer stations, bosses, medals, upgrades and co-op for up to four pilots.",
+  "genre": "Shooter",
+  "categories": ["shooter", "action"],
+  "features": ["single", "local", "online", "coop", "3d"],
+  "released": "2026-12-25",
+  "color": "#e9b44c",
+  "cover": "battleofbritain.jpg",
+  "players": "1-4 online",
+  "tags": ["3D", "30 missions", "3 campaigns", "8 aircraft", "6 difficulties", "co-op"],
+  "command": "battleofbritain",
+  "args": ["-listen", "{address}", "-port", "{port}", "-data-dir", "{data}", "-trust-proxy-headers=true"],
+  "healthPath": "/healthz",
+  "idleStop": "30m",
+  "language": { "storage": "battleofbritain.settings.v1", "field": "lang" },
+  "highScores": {
+    "paths": ["/api/scores?difficulty=all"],
+    "list": "entries",
+    "name": "name",
+    "score": "score",
+    "date": "date",
+    "detail": "difficulty",
+    "submitPath": "/api/scores",
+    "submit": { "name": "name", "score": "score", "difficulty": "difficulty" },
+    "difficulties": ["supereasy", "easy", "normal", "hard", "superhard", "insane"]
+  },
+  "controls": [
+    { "keys": "W A S D / ← ↑ ↓ →", "action": "Steer" },
+    { "keys": "Space / J", "action": "Fire" },
+    { "keys": "E / X", "action": "Special weapon, bombs" },
+    { "keys": "Left Shift / K", "action": "Boost" },
+    { "keys": "Q / Z", "action": "Slow down" },
+    { "keys": "F / C", "action": "Evasive roll" },
+    { "keys": "R, G", "action": "Orders and formation" },
+    { "keys": "V, B", "action": "Cockpit or chase view, look back" },
+    { "keys": "P / Esc", "action": "Pause" }
+  ],
+  "keys": {
+    "up": "ArrowUp",
+    "down": "ArrowDown",
+    "left": "ArrowLeft",
+    "right": "ArrowRight",
+    "a": "Space",
+    "b": "KeyX",
+    "x": "KeyC",
+    "y": "KeyK",
+    "start": "Enter",
+    "select": "Escape"
+  },
+  "nativeGamepad": true,
+  "source": {
+    "repo": "https://github.com/rom/battleofbritain",
+    "build": "make build",
+    "install": ["bin/battleofbritain:battleofbritain"]
+  },
+  "translations": {
+    "sv": {
+      "tagline": "De få, eskorten och bombarna",
+      "description": "Flyg Spitfire, Hurricane, tyskt eskortjaktplan eller bombplan över Engelska kanalen sommaren 1940. Tre kampanjer med trettio historiska uppdrag, luftstrider från förarkabinen, scrollande och isometriska anfall, plats som skytt och bombfällare, bossar, medaljer, uppgraderingar och samarbete för upp till fyra piloter.",
+      "genre": "Skjutspel",
+      "players": "1-4 online",
+      "tags": ["3D", "30 uppdrag", "3 kampanjer", "8 flygplan", "6 svårighetsgrader", "samarbete"],
+      "controls": [
+        { "keys": "W A S D / ← ↑ ↓ →", "action": "Styr" },
+        { "keys": "Mellanslag / J", "action": "Skjut" },
+        { "keys": "E / X", "action": "Specialvapen, bomber" },
+        { "keys": "Vänster Skift / K", "action": "Extra fart" },
+        { "keys": "Q / Z", "action": "Sakta ner" },
+        { "keys": "F / C", "action": "Undanmanöver" },
+        { "keys": "R, G", "action": "Order och formation" },
+        { "keys": "V, B", "action": "Cockpit eller utifrån, titta bakåt" },
+        { "keys": "P / Esc", "action": "Paus" }
+      ]
+    }
+  }
+}

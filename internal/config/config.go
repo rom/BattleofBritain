@@ -152,7 +152,7 @@ func Default() *Config {
 			Enabled: true, NoNewPrivs: true, Landlock: true, Seccomp: true, DropCapabilities: true,
 		},
 		Game: Game{
-			Title:             "Battle of Britain",
+			Title:             "Battle of Britain: Skies of 1940",
 			DefaultDifficulty: "normal",
 			ScoresPerTable:    10,
 			MaxNameLength:     14,

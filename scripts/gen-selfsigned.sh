@@ -112,7 +112,7 @@ distinguished_name = dn
 prompt = no
 [dn]
 CN = $cn
-O = Undervattensbat (battleofbritain)
+O = Battle of Britain (battleofbritain)
 [leaf]
 basicConstraints = critical,CA:FALSE
 keyUsage = critical,digitalSignature,keyEncipherment
@@ -131,7 +131,7 @@ if [ "$ca" -eq 1 ]; then
   else
     genkey "$cadir/ca-key.pem"
     openssl req -x509 -new -key "$cadir/ca-key.pem" -sha256 -days 3650 \
-      -subj "/O=Undervattensbat (battleofbritain)/CN=Undervattensbat local CA $(hostname 2>/dev/null || echo battleofbritain)" \
+      -subj "/O=Battle of Britain (battleofbritain)/CN=Battle of Britain local CA $(hostname 2>/dev/null || echo battleofbritain)" \
       -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
       -addext "keyUsage=critical,keyCertSign,cRLSign" \
       -addext "subjectKeyIdentifier=hash" \
