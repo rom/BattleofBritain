@@ -36,7 +36,7 @@ class App {
   /** Keeps the frame rate up: first the resolution, then the level of detail. */
   watch(ms) { if (ms > 400 || document.hidden) return; const E = this.engine; E.adapt(ms); if (!this.auto) return; this.bad = E.scale <= 0.62 && E.avg > 26 ? (this.bad || 0) + ms : 0; if (this.bad > 5000) { this.bad = 0; const i = LEVELS.indexOf(E.qname); if (i > 0) { set({ autoLevel: LEVELS[i - 1] }); E.avg = 0; } } }
   flags() { $('flags').replaceChildren(...Object.entries(LANGS).map(([id, l]) => el('button', { 'aria-pressed': String(id === lang), 'aria-label': l.name, title: l.name, lang: id, onclick: () => { this.sound.play('click'); this.setLang(id); } }, el('img', { src: `icons/flag-${id}.svg`, alt: '' })))); }
-  setLang(id) { use(id); set({ lang: id }); this.flags(); if (this.play && !this.play.paused) return; this.menus.redraw(); }
+  setLang(id) { use(id); set({ lang: id }); this.flags(); if (this.play && !this.play.paused && !this.play.demo) return; if (this.play?.demo) this.stopDemo(); else this.menus.redraw(); }
 
   listen() {
     const wake = () => { this.idle = 0; if (this.sound.start()) this.music.resume(); }; for (const n of ['pointerdown', 'keydown', 'touchend']) addEventListener(n, wake, { capture: true }); addEventListener('pointermove', () => { this.idle = 0; });
@@ -56,7 +56,7 @@ class App {
   async backRoom(name) { this.briefing ||= new Briefing(this.engine); this.still = false; const r = this.briefing; await r.show(name); this.layer = (dt) => { const tall = innerWidth < innerHeight; r.frame(dt, { x: tall ? 0 : -0.46, zoom: tall ? 0.92 : 1 }); }; }
   /** Plays a film; resolves when it is over or skipped. make: async (cinema) => … */
   async film(make, caption = '') {
-    if (!settings.films) return; const n = el('div.film', { onclick: () => this.skip?.() }, caption ? el('p', { text: caption }) : null, el('button.btn.small', { text: t('ui.skip') })), F = this.engine.final.uniforms; this.menus.blank(n); this.layer = null; F.fade.value = 1; await make(this.cinema);
+    if (!settings.films) return; const n = el('div.film', { onclick: () => this.skip?.() }, caption ? el('p', { text: caption }) : null, el('button.btn.small', { text: t('ui.skip') })), F = this.engine.final.uniforms; this.menus.blank(n); this.layer = null; F.fade.value = 1; await make(this.cinema); F.fade.value = 0;
     await new Promise((done) => { const end = () => { this.skip = null; this.layer = null; done(); }; this.skip = end; this.layer = (dt) => { this.cinema.frame(dt, (c) => this.sound.play(c)); if (this.cinema.t >= this.cinema.dur) end(); }; }); this.cinema.clear(); F.fade.value = 0; F.sepia.value = 0;
   }
 

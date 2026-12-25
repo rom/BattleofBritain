@@ -4,6 +4,9 @@ import { clamp } from '../util.js';
 import { settings } from '../settings.js';
 
 const R = Math.random;
+// balance of the effects against music and engine
+const GAIN = { click: 2.2, key: 2.2, move: 2, back: 1.8, mg: 2.1, cannon: 1.8, hit: 2.2, hurt: 1.8, flak: 1.6, aa: 1.5, splash: 1.7, trick: 1.6, warn: 1.4, wave: 2, boom: 0.95, stuka: 1.6 };
+
 export class Sound {
   constructor() { this.ctx = null; this.loops = {}; this.last = {}; this.live = 0; }
   /** Must be called from a click or key press the first time. */
@@ -19,18 +22,18 @@ export class Sound {
   apply() { if (!this.ctx) return; const t = this.ctx.currentTime; this.out.gain.setTargetAtTime(settings.sound, t, 0.05); this.musicOut.gain.setTargetAtTime(settings.music * 0.75 * (this.duck ?? 1), t, 0.1); }
   /** One shot of filtered noise. */
   noise(o) {
-    const c = this.ctx, t = c.currentTime + (o.at || 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = o.brown ? this.brown : this.white; s.loop = true; s.playbackRate.value = o.rate || 1; f.type = o.type || 'lowpass'; f.frequency.setValueAtTime(o.f0, t); if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t + o.dur); f.Q.value = o.q || 0.7; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(o.vol, t + (o.a || 0.002)); g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur); s.connect(f); f.connect(g); this.end(g, o); s.start(t, R() * 1.5); s.stop(t + o.dur + 0.02); this.count(s);
+    const c = this.ctx, t = c.currentTime + (o.at || 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = o.brown ? this.brown : this.white; s.loop = true; s.playbackRate.value = o.rate || 1; f.type = o.type || 'lowpass'; f.frequency.setValueAtTime(o.f0, t); if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t + o.dur); f.Q.value = o.q || 0.7; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime((o.vol * (this.mul || 1)), t + (o.a || 0.002)); g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur); s.connect(f); f.connect(g); this.end(g, o); s.start(t, R() * 1.5); s.stop(t + o.dur + 0.02); this.count(s);
   }
   tone(o) {
-    const c = this.ctx, t = c.currentTime + (o.at || 0), s = c.createOscillator(), g = c.createGain(); s.type = o.type || 'sine'; s.frequency.setValueAtTime(o.f0, t); if (o.f1) s.frequency.exponentialRampToValueAtTime(o.f1, t + (o.slide || o.dur)); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(o.vol, t + (o.a || 0.004)); if (o.hold) g.gain.setValueAtTime(o.vol, t + o.hold); g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur); s.connect(g); this.end(g, o); s.start(t); s.stop(t + o.dur + 0.02); this.count(s);
+    const c = this.ctx, t = c.currentTime + (o.at || 0), s = c.createOscillator(), g = c.createGain(); s.type = o.type || 'sine'; s.frequency.setValueAtTime(o.f0, t); if (o.f1) s.frequency.exponentialRampToValueAtTime(o.f1, t + (o.slide || o.dur)); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime((o.vol * (this.mul || 1)), t + (o.a || 0.004)); if (o.hold) g.gain.setValueAtTime((o.vol * (this.mul || 1)), t + o.hold); g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur); s.connect(g); this.end(g, o); s.start(t); s.stop(t + o.dur + 0.02); this.count(s);
   }
   count(s) { this.live++; s.onended = () => { this.live--; s.disconnect(); }; }
   end(g, o) { let n = g; if (o.pan) { const p = this.ctx.createStereoPanner?.(); if (p) { p.pan.value = clamp(o.pan, -1, 1); g.connect(p); n = p; } } n.connect(this.out); if (o.wet) { const w = this.ctx.createGain(); w.gain.value = o.wet; n.connect(w); w.connect(this.rev); } }
   /** Limits how often a sound may repeat. */
-  every(k, ms) { const n = performance.now(); if (n - (this.last[k] || 0) < ms) return false; this.last[k] = n; return true; }
+  every(k, ms) { const n = performance.now(); if (n - (this.last[k] ?? -1e9) < ms) return false; this.last[k] = n; return true; }
 
   play(name, o = {}) {
-    if (!this.ctx || settings.sound <= 0 || this.live > 70) return; const v = o.vol ?? 1, pan = o.pan || 0; if (v < 0.02) return;
+    if (!this.ctx || settings.sound <= 0 || this.live > 70) return; const v = o.vol ?? 1, pan = o.pan || 0; if (v < 0.02) return; this.mul = GAIN[name] || 1;
     switch (name) {
       case 'click': this.tone({ f0: 900, f1: 500, dur: 0.05, vol: 0.12, type: 'triangle' }); this.noise({ f0: 3500, type: 'bandpass', dur: 0.03, vol: 0.1 }); break;
       case 'move': this.noise({ f0: 2200, type: 'bandpass', q: 3, dur: 0.035, vol: 0.1 }); break;
@@ -65,8 +68,8 @@ export class Sound {
   alarm(dur = 6) { const c = this.ctx, t = c.currentTime, g = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1500; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.1, t + 0.5); g.gain.setValueAtTime(0.1, t + dur - 0.8); g.gain.linearRampToValueAtTime(0.0001, t + dur); f.connect(g); this.end(g, { wet: 0.5 }); for (const k of [1, 1.333]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(200 * k, t); for (let q = 0; q < dur; q += 2.6) { o.frequency.linearRampToValueAtTime(430 * k, t + q + 1.5); o.frequency.linearRampToValueAtTime(260 * k, t + q + 2.6); } o.connect(f); o.start(t); o.stop(t + dur); this.count(o); } }
   /** Radio chatter: a band-passed babble while a text is spoken. pitch: Hz */
   chatter(dur, pitch = 130, clean = false) {
-    if (!this.ctx || !settings.radio || settings.sound <= 0) return; this.hush(); const c = this.ctx, t = c.currentTime, g = c.createGain(), bp = c.createBiquadFilter(), src = c.createOscillator(), f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), m = c.createGain(); src.type = 'sawtooth'; bp.type = 'bandpass'; bp.frequency.value = clean ? 1100 : 1500; bp.Q.value = clean ? 0.35 : 1.1; f1.type = f2.type = 'bandpass'; f1.Q.value = 5; f2.Q.value = 7; g.gain.value = 0; let q = t + 0.12; const end = t + dur;
-    while (q < end - 0.1) { const L = 0.07 + R() * 0.12, gap = R() < 0.18 ? 0.16 + R() * 0.12 : 0.02; const up = 1 + (R() - 0.5) * 0.28 - (q - t) / dur * 0.1; src.frequency.setValueAtTime(pitch * up, q); src.frequency.linearRampToValueAtTime(pitch * up * (0.92 + R() * 0.14), q + L); f1.frequency.setTargetAtTime(280 + R() * 520, q, 0.02); f2.frequency.setTargetAtTime(900 + R() * 1500, q, 0.02); g.gain.setTargetAtTime(clean ? 0.32 : 0.42, q, 0.012); g.gain.setTargetAtTime(0.0, q + L, 0.018); q += L + gap; }
+    if (!this.ctx || !settings.radio || settings.sound <= 0) return; this.hush(); this.mul = 1; const c = this.ctx, t = c.currentTime, g = c.createGain(), bp = c.createBiquadFilter(), src = c.createOscillator(), f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), m = c.createGain(); src.type = 'sawtooth'; bp.type = 'bandpass'; bp.frequency.value = clean ? 1100 : 1500; bp.Q.value = clean ? 0.35 : 1.1; f1.type = f2.type = 'bandpass'; f1.Q.value = 5; f2.Q.value = 7; g.gain.value = 0; let q = t + 0.12; const end = t + dur;
+    while (q < end - 0.1) { const L = 0.07 + R() * 0.12, gap = R() < 0.18 ? 0.16 + R() * 0.12 : 0.02; const up = 1 + (R() - 0.5) * 0.28 - (q - t) / dur * 0.1; src.frequency.setValueAtTime(pitch * up, q); src.frequency.linearRampToValueAtTime(pitch * up * (0.92 + R() * 0.14), q + L); f1.frequency.setTargetAtTime(280 + R() * 520, q, 0.02); f2.frequency.setTargetAtTime(900 + R() * 1500, q, 0.02); g.gain.setTargetAtTime(clean ? 0.55 : 0.75, q, 0.012); g.gain.setTargetAtTime(0.0, q + L, 0.018); q += L + gap; }
     src.connect(f1); src.connect(f2); f1.connect(m); f2.connect(m); m.connect(g); g.connect(bp); const o = c.createGain(); bp.connect(o); o.connect(this.out); src.start(t); src.stop(end); this.count(src); this.talk = { src, o };
     if (!clean) { this.noise({ f0: 2400, type: 'bandpass', dur: 0.09, vol: 0.12 }); this.noise({ at: dur, f0: 2100, type: 'bandpass', dur: 0.16, vol: 0.13 }); }
   }

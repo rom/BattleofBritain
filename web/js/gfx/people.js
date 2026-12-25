@@ -189,16 +189,18 @@ export async function makeFigure(body, person, { detail = 0 } = {}) {
   const hm = personMaterial({ head: true }), head = new T.Mesh(P.geo[detail ? 0 : 2], hm); head.castShadow = true; head.frustumCulled = false;
   const hg = new T.Group(); hg.position.set(0, 1.62, 0.12); hg.add(head); eyes(P.header, hg); bones[3].add(hg);
   root.add(mesh); mesh.scale.setScalar(0.1);
-  const b = Object.fromEntries(bones.map((x) => [x.name, x])), y0 = b.hips.position.y;
+  const b = Object.fromEntries(bones.map((x) => [x.name, x])), y0 = b.hips.position.y, L1 = -b.shinL.position.y, L2 = -b.footL.position.y;
   const pose = (n, x, y = 0, z = 0) => b[n].rotation.set(x, y, z);
   return {
     root, bones: b,
-    /** anim: idle | walk | run | wave | point */
+    /** anim: idle | walk | run | wave | point | hips | talk | cheer */
     update(t, anim = 'idle', ph = 0) {
       const run = anim === 'run', walk = anim === 'walk' || run;
       const w = (run ? 11 : 5.6) * t + ph, s = Math.sin(w), A = run ? 0.95 : 0.5;
       if (walk) {
-        b.hips.position.y = y0 + Math.abs(Math.cos(w)) * (run ? 0.75 : 0.25) - 0.2;
+const c = Math.cos(w), lean = run ? 0.2 : 0.05, tl = -s * A - (run ? 0.25 : 0), tr = s * A - (run ? 0.25 : 0), kl = Math.max(0, c) * (run ? 1.75 : 0.9) + 0.12, kr = Math.max(0, -c) * (run ? 1.75 : 0.9) + 0.12;
+        // the hips follow the lower foot, so that the stride meets the ground
+        const drop = (h, k) => L1 * Math.cos(h + lean) + L2 * Math.cos(h + lean + k); b.hips.position.y = y0 - (L1 + L2 - Math.max(drop(tl, kl), drop(tr, kr))) + (run ? 0.55 * s * s : 0);
         pose('hips', run ? 0.2 : 0.05, s * 0.12); pose('chest', 0.02, -s * 0.24); pose('head', run ? -0.16 : 0, s * 0.1);
         pose('thighL', -s * A - (run ? 0.25 : 0)); pose('thighR', s * A - (run ? 0.25 : 0));
         pose('shinL', Math.max(0, Math.cos(w)) * (run ? 1.75 : 0.9) + 0.12); pose('shinR', Math.max(0, -Math.cos(w)) * (run ? 1.75 : 0.9) + 0.12);
@@ -206,13 +208,15 @@ export async function makeFigure(body, person, { detail = 0 } = {}) {
         pose('armL', s * A * 0.9, 0, -0.18); pose('armR', -s * A * 0.9, 0, 0.18);
         pose('foreL', run ? -1.5 : -0.3); pose('foreR', run ? -1.5 : -0.3);
       } else {
-        const q = Math.sin(t * 1.3 + ph); b.hips.position.y = y0;
-        pose('hips', 0, q * 0.03, 0.02 * q); pose('chest', 0.02 * q, 0.05 * Math.sin(t * 0.5 + ph)); pose('head', 0.02, 0.35 * Math.sin(t * 0.4 + ph));
-        pose('thighL', 0, 0, 0.03); pose('thighR', 0, 0, -0.03); pose('shinL', 0.05); pose('shinR', 0.05); pose('footL', 0); pose('footR', 0);
-        pose('armL', 0.05, 0, -0.22); pose('foreL', -0.25);
-        if (anim === 'wave') { pose('armR', 0, 0, -2.5 + 0.1 * q); pose('foreR', 0, 0, -0.5 + 0.55 * Math.sin(t * 7)); }
+        const q = Math.sin(t * 1.3 + ph), side = Math.sin(ph * 5 + Math.floor((t + ph * 3) / 7)) > 0 ? 1 : -1; this.lean = (this.lean ?? side) + (side - (this.lean ?? side)) * 0.04; const k = this.lean, br = 0.025 * Math.sin(t * 1.7 + ph);
+        // weight on one leg, the other knee slack
+        b.hips.position.y = y0 - 0.07 * Math.abs(k); pose('hips', 0, q * 0.03, 0.05 * k + 0.01 * q); pose('chest', br, 0.06 * Math.sin(t * 0.5 + ph) - 0.05 * k, -0.07 * k); pose('head', 0.03 + 0.05 * Math.sin(t * 0.7 + ph), 0.35 * Math.sin(t * 0.4 + ph), 0.05 * k);
+        const sl = Math.max(0, k), sr = Math.max(0, -k); pose('thighL', -0.2 * sr, 0.12, 0.07 - 0.05 * k); pose('thighR', -0.2 * sl, -0.12, -0.07 - 0.05 * k); pose('shinL', 0.04 + 0.34 * sr); pose('shinR', 0.04 + 0.34 * sl); pose('footL', -0.12 * sr); pose('footR', -0.12 * sl);
+        pose('armL', 0.08 + br, 0, -0.2); pose('foreL', -0.35 - 0.06 * q); pose('armR', 0.02 - br, 0, 0.2); pose('foreR', -0.3 + 0.06 * q);
+        if (anim === 'wave' || anim === 'cheer') { pose('armR', 0, 0, -2.5 + 0.1 * q); pose('foreR', 0, 0, -0.5 + 0.55 * Math.sin(t * 7 + ph)); if (anim === 'cheer') { pose('armL', 0, 0, 2.6 - 0.1 * q); pose('foreL', 0, 0, 0.4 + 0.3 * Math.sin(t * 7.6 + ph)); pose('head', -0.2, 0.1 * q); } }
         else if (anim === 'point') { pose('armR', -1.45, 0, 0.1); pose('foreR', -0.1); }
-        else { pose('armR', 0.05, 0, 0.22); pose('foreR', -0.25); }
+        else if (anim === 'hips') { pose('armL', 0.35, 0, 0.3); pose('foreL', -0.35, 0, -1.65); pose('armR', 0.35, 0, -0.3); pose('foreR', -0.35, 0, 1.65); }
+        else if (anim === 'talk') { pose('armR', -0.5 + 0.18 * Math.sin(t * 2.3), 0, 0.25); pose('foreR', -1.25 + 0.35 * Math.sin(t * 3.1), 0, -0.2); pose('head', 0.05 * Math.sin(t * 3), 0.5 + 0.1 * q); }
       }
     },
   };

@@ -145,7 +145,7 @@ if ! getent group battleofbritain >/dev/null 2>&1; then
 fi
 if ! id battleofbritain >/dev/null 2>&1; then
   useradd --system --gid battleofbritain --no-create-home --home-dir "$state" \
-    --shell "$(command -v nologin || echo /bin/false)" --comment "Undervattensbat game server" battleofbritain
+    --shell "$(command -v nologin || echo /bin/false)" --comment "Battle of Britain game server" battleofbritain
   echo "created system user battleofbritain"
 fi
 

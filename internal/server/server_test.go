@@ -26,7 +26,7 @@ func newTestServer(t *testing.T, mod func(*config.Config)) (*Server, http.Handle
 	if mod != nil {
 		mod(cfg)
 	}
-	store, err := scores.Open(filepath.Join(cfg.DataDir, "scores.json"), cfg.Game.ScoresPerTable, config.Difficulties)
+	store, err := scores.Open(filepath.Join(cfg.DataDir, "scores.json"), cfg.Game.ScoresPerTable, ScoreKeys())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,9 +70,9 @@ func do(h http.Handler, method, target, body string, hdr map[string]string) resp
 	return resp{w.Code, w.Header(), w.Body.String()}
 }
 
-func runToken(t *testing.T, h http.Handler, difficulty string, level int) string {
+func runToken(t *testing.T, h http.Handler, difficulty, mode string) string {
 	t.Helper()
-	b, _ := json.Marshal(map[string]any{"difficulty": difficulty, "level": level})
+	b, _ := json.Marshal(map[string]any{"difficulty": difficulty, "mode": mode})
 	r := do(h, "POST", "/api/run", string(b), nil)
 	if r.code != 200 {
 		t.Fatalf("run: %d %s", r.code, r.body)
@@ -85,8 +85,8 @@ func runToken(t *testing.T, h http.Handler, difficulty string, level int) string
 }
 
 func submit(h http.Handler, tok, name string, score int, difficulty string) resp {
-	b, _ := json.Marshal(map[string]any{"token": tok, "name": name, "score": score, "level": 1,
-		"fighter": "rico", "maxCombo": 7, "difficulty": difficulty})
+	b, _ := json.Marshal(map[string]any{"token": tok, "name": name, "score": score, "mode": "quick",
+		"mission": "r1", "plane": "spitfire", "kills": 7, "difficulty": difficulty})
 	return do(h, "POST", "/api/scores", string(b), nil)
 }
 
@@ -123,7 +123,7 @@ func TestStatic(t *testing.T) {
 	if r := do(h, "GET", "/.hidden", "", nil); r.code != 404 {
 		t.Errorf("dotfile served: %d", r.code)
 	}
-	if r := do(h, "GET", "/../../etc/passwd", "", nil); r.code != 404 && !(r.code == 301 && r.hdr.Get("Location") == "/etc/passwd") {
+	if r := do(h, "GET", "/../../etc/passwd", "", nil); r.code != 404 && !((r.code == 301 || r.code == 307) && r.hdr.Get("Location") == "/etc/passwd") {
 		t.Errorf("traversal: %d", r.code)
 	}
 	if r := do(h, "GET", "/etc/passwd", "", nil); r.code != 404 {
@@ -159,13 +159,13 @@ func TestHealthAndConfig(t *testing.T) {
 }
 
 func TestRunValidation(t *testing.T) {
-	_, h := newTestServer(t, func(c *config.Config) { c.Game.AllowLevelSelect = false })
+	_, h := newTestServer(t, nil)
 	cases := []string{
-		`{"difficulty":"bogus","level":1}`,
-		`{"difficulty":"normal","level":0}`,
-		`{"difficulty":"normal","level":5}`, // level select disabled
-		`{"difficulty":"normal","level":1,"extra":true}`,
-		`{"difficulty":"normal","level":1}{}`,
+		`{"difficulty":"bogus","mode":"quick"}`,
+		`{"difficulty":"normal","mode":"story"}`,
+		`{"difficulty":"normal"}`,
+		`{"difficulty":"normal","mode":"quick","extra":true}`,
+		`{"difficulty":"normal","mode":"quick"}{}`,
 		`not json`,
 	}
 	for _, c := range cases {
@@ -173,19 +173,19 @@ func TestRunValidation(t *testing.T) {
 			t.Errorf("%s: got %d", c, r.code)
 		}
 	}
-	r := do(h, "POST", "/api/run", `{"difficulty":"normal","level":1}`, map[string]string{"Content-Type": "text/plain"})
+	r := do(h, "POST", "/api/run", `{"difficulty":"normal","mode":"quick"}`, map[string]string{"Content-Type": "text/plain"})
 	if r.code != http.StatusUnsupportedMediaType {
 		t.Errorf("content type: %d", r.code)
 	}
-	r = do(h, "POST", "/api/run", `{"difficulty":"normal","level":1}`, map[string]string{"Origin": "https://evil.example"})
+	r = do(h, "POST", "/api/run", `{"difficulty":"normal","mode":"quick"}`, map[string]string{"Origin": "https://evil.example"})
 	if r.code != http.StatusForbidden {
 		t.Errorf("cross origin: %d", r.code)
 	}
-	r = do(h, "POST", "/api/run", `{"difficulty":"normal","level":1}`, map[string]string{"Origin": "http://example.com"})
+	r = do(h, "POST", "/api/run", `{"difficulty":"normal","mode":"quick"}`, map[string]string{"Origin": "http://example.com"})
 	if r.code != 200 {
 		t.Errorf("same origin: %d %s", r.code, r.body)
 	}
-	big := `{"difficulty":"` + strings.Repeat("x", 20<<10) + `","level":1}`
+	big := `{"difficulty":"` + strings.Repeat("x", 20<<10) + `","mode":"quick"}`
 	if r := do(h, "POST", "/api/run", big, nil); r.code != http.StatusRequestEntityTooLarge {
 		t.Errorf("big body: %d", r.code)
 	}
@@ -193,7 +193,7 @@ func TestRunValidation(t *testing.T) {
 
 func TestSubmitFlow(t *testing.T) {
 	_, h := newTestServer(t, nil)
-	tok := runToken(t, h, "hard", 1)
+	tok := runToken(t, h, "hard", "quick")
 
 	r := submit(h, tok, "  Kapitän <b>Ö</b>  ", 4000, "hard")
 	if r.code != 200 {
@@ -231,7 +231,7 @@ func TestSubmitFlow(t *testing.T) {
 
 func TestSubmitRejects(t *testing.T) {
 	_, h := newTestServer(t, func(c *config.Config) { c.Limits.ScoresPerMinute = 100 })
-	tok := runToken(t, h, "normal", 1)
+	tok := runToken(t, h, "normal", "quick")
 
 	// Tampered token.
 	bad := []byte(tok)
@@ -266,7 +266,7 @@ func TestTokenExpiry(t *testing.T) {
 		t.Fatal(err)
 	}
 	info, err := ti.Parse(tok)
-	if err != nil || info.difficulty != 2 || info.level != 1 {
+	if err != nil || info.difficulty != 2 || info.mode != 1 {
 		t.Fatalf("parse: %v %+v", err, info)
 	}
 	now = now.Add(12*time.Hour + time.Second)

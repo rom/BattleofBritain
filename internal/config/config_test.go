@@ -90,20 +90,20 @@ func TestShippedConfig(t *testing.T) {
 	if err := cfg.Validate(); err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Port != 1940 || cfg.Game.RunTokenTTL.Duration != 168*time.Hour || cfg.Game.RoundsToWin != 2 {
+	if cfg.Port != 1940 || cfg.Game.RunTokenTTL.Duration != 720*time.Hour || cfg.Game.CoopMaxPlayers != 4 || !cfg.Game.Coop {
 		t.Fatalf("unexpected %+v", cfg.Game)
 	}
 }
 
 func TestGameOptionValidation(t *testing.T) {
 	c := Default()
-	c.Game.RoundsToWin = 4
-	c.Game.RoundTime = 5
 	c.Game.Theme = "plaid"
-	c.Game.Continues = -2
 	c.Game.Graphics = "4d"
+	c.Game.CoopMaxPlayers = 9
+	c.Game.DemoDelay = -1
+	c.Game.Language = "xx"
 	err := c.Validate()
-	for _, want := range []string{"roundsToWin", "roundTime", "theme", "continues", "graphics"} {
+	for _, want := range []string{"theme", "graphics", "coopMaxPlayers", "demoDelay", "language"} {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("missing %q in %v", want, err)
 		}

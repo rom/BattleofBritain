@@ -4,6 +4,7 @@
 import * as T from '../vendor/three.min.js';
 import { TAU, clamp, hash2, lerp, rng } from '../util.js';
 import { AIRFIELDS, LONDON, RADARS, height, thamesW, thamesZ, town, wood } from '../sim/world.js';
+import { AIR } from './sky.js';
 
 const M = {
   std: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.02 }),
@@ -133,6 +134,39 @@ export const LANDMARKS = {
   block: (seed) => { const r = rng(seed), p = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const w = 22 + r() * 14, d = 20 + r() * 12, h = 14 + r() * 22, x = (i - 1.5) * 42, z = (j - 1.5) * 38; if (r() < 0.6) { p.push([B(w, h, d), r.pick([0x8a857a, 0x6f4f44, 0x9c9484, 0x6b6963, 0x80685a]), x, h / 2, z]); if (r() < 0.6) p.push([B(w * 0.3, 3, d * 0.3), 0x4e4b46, x + w * 0.2, h + 1.5, z]); if (r() < 0.4) p.push([gable(w * 0.98, 4, d * 0.98), 0x44464a, x, h, z]); } else { p.push([B(w, h * 0.6, d), 0x6b4a40, x, h * 0.3, z], [gable(w, 6, d), 0x44464a, x, h * 0.6, z], [B(1.6, 6, 1.6), 0x5f4030, x + w * 0.3, h * 0.6 + 5, z]); } } return assemble(p); },
 };
 
+/** Close-up detail for mown grass: clumps and blades that fade with distance. */
+function turf(s) {
+  Object.assign(s.uniforms, AIR);
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvT=position.xy;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec2 vT;
+float th(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float tn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+vec2(1,1)),f.x),f.y);}`)
+    .replace('#include <map_fragment>', `#include <map_fragment>
+{float px=length(fwidth(vT));float a=clamp(1.3-px*1.1,0.,1.),b=clamp(1.2-px*7.,0.,1.),c=clamp(1.2-px*30.,0.,1.);
+float q=1.+(tn(vT*.9)-.5)*.45*a+(tn(vT*5.3)-.5)*.5*b+(tn(vT*vec2(41.,17.)+tn(vT*9.)*3.)-.5)*.6*c;diffuseColor.rgb*=q;
+diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.35,1.12,.7),smoothstep(.55,.8,tn(vT*.37+7.))*.5*a);}`);
+}
+/** Grass blades that follow the camera over a level field (film scenes). */
+export function makeGrass(count, R = 26) {
+  const g = new T.InstancedBufferGeometry(), pos = [], idx = [], nB = 5;
+  for (let b = 0; b < nB; b++) { const a = b * 2.4 + 0.3, r = 0.03 + 0.05 * hash2(b, 4), x = Math.cos(a) * r, z = Math.sin(a) * r, lx = Math.cos(a) * 0.07, lz = Math.sin(a) * 0.07, h = 0.65 + 0.35 * hash2(b, 9), wx = -Math.sin(a) * 0.007, wz = Math.cos(a) * 0.007, o = pos.length / 3; pos.push(x - wx, 0, z - wz, x + wx, 0, z + wz, x + lx * 0.4 - wx * 0.7, h * 0.6, z + lz * 0.4 - wz * 0.7, x + lx * 0.4 + wx * 0.7, h * 0.6, z + lz * 0.4 + wz * 0.7, x + lx, h, z + lz); idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); }
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(idx);
+  const o = new Float32Array(count * 4); for (let i = 0; i < count; i++) o.set([hash2(i, 1), hash2(i, 2), hash2(i, 3), hash2(i, 5)], i * 4); g.setAttribute('aO', new T.InstancedBufferAttribute(o, 4)); g.instanceCount = count;
+  const m = new T.MeshStandardMaterial({ roughness: 0.9, side: T.DoubleSide }), uB = { value: new T.Vector2() }; m.customProgramCacheKey = () => 'grass';
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, AIR, { uB });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aO;uniform vec2 uB;uniform float uTime;varying vec3 vG;`).replace('#include <begin_vertex>', `
+vec2 gp=mod(aO.xy*${R.toFixed(1)}-uB+${(R / 2).toFixed(1)},${R.toFixed(1)})-${(R / 2).toFixed(1)};float gf=1.-smoothstep(${(R * 0.3).toFixed(1)},${(R * 0.5).toFixed(1)},length(gp));
+float ga=aO.z*6.283,gh=(.05+.1*aO.w*aO.w)*gf;vec2 gx=mat2(cos(ga),sin(ga),-sin(ga),cos(ga))*position.xz;
+float gw=sin(uTime*2.1+(gp.x+uB.x)*.5+aO.z*2.)*.022*position.y*position.y;vec3 transformed=vec3(gp.x+gx.x+gw,position.y*gh,gp.y+gx.y+gw*.6);
+vG=mix(vec3(.075,.1,.03),mix(vec3(.17,.215,.065),vec3(.33,.3,.12),aO.z*aO.z*.8),position.y);`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vG;').replace('#include <color_fragment>', 'diffuseColor.rgb=vG;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);');
+  };
+  const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true;
+  return { mesh, follow(cam, y) { const x = Math.round(cam.x), z = Math.round(cam.z); mesh.position.set(x, y, z); uB.value.set(((x % R) + R) % R, ((z % R) + R) % R); } };
+}
+
 /** Static scenery of the map: airfields, radar stations and London. Each site
  *  is one merged mesh, hidden when far away. */
 export function buildStatic(scene, q, { makeAircraft } = {}) {
@@ -142,10 +176,10 @@ export function buildStatic(scene, q, { makeAircraft } = {}) {
   const add = (s, geo, x, z, ry = 0, y = null) => { const g = geo.clone(); g.applyMatrix4(mm.compose(new T.Vector3(x - s.x, (y ?? height(x, z)) - 0.2, z - s.z), qq.setFromAxisAngle(up, ry), new T.Vector3(1, 1, 1))); s.parts.push(g); };
   const done = (s) => { const m = new T.Mesh(T.mergeGeometries(s.parts), M.std); m.position.set(s.x, 0, s.z); m.castShadow = m.receiveShadow = true; s.g.add(m); s.parts = null; };
   const gt = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), im = g.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const v = 205 + 50 * hash2(i, 3) - 60 * Math.abs(Math.sin((i % 256) * 0.2455 * 2) * 0.12) - 30 * hash2((i % 256) >> 4, i >> 12); im.data.set([v, v, v * 0.96, 255], i * 4); } g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(26, 26); t.anisotropy = 4; return t; })();
-  const decal = (s, geo, col, x, z, ry, y0, op = 1) => { const p = new T.Mesh(geo, new T.MeshStandardMaterial({ color: col, map: gt, roughness: 1, transparent: op < 1, opacity: op, depthWrite: op === 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); p.rotation.set(-Math.PI / 2, 0, ry); p.position.set(x, height(x, z) + y0, z); p.receiveShadow = true; s.g.add(p); };
+  const decal = (s, geo, col, x, z, ry, y0, op = 1) => { const p = new T.Mesh(geo, new T.MeshStandardMaterial({ color: col, map: gt, roughness: 1, transparent: op < 1, opacity: op, depthWrite: op === 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); p.rotation.set(-Math.PI / 2, 0, ry); p.position.set(x, height(x, z) + y0, z); p.receiveShadow = true; p.renderOrder = n++; p.material.onBeforeCompile = turf; p.material.customProgramCacheKey = () => 'turf'; s.g.add(p); }; let n = 1;
   for (const a of AIRFIELDS) {
     const r = rng(a.x ^ a.z), raf = a.side === 'raf', s = site(a.x, a.z, 11000);
-    decal(s, new T.CircleGeometry(560, 48), 0x6d7f42, a.x, a.z, 0, 0.25); decal(s, new T.PlaneGeometry(90, 1040), 0x8d9a5a, a.x, a.z, 0.5, 0.4, 0.45); decal(s, new T.PlaneGeometry(90, 900), 0x8d9a5a, a.x, a.z, -0.75, 0.45, 0.4); decal(s, new T.RingGeometry(548, 564, 64), 0x77746a, a.x, a.z, 0, 0.5);
+    decal(s, new T.CircleGeometry(560, 48), 0x6d7f42, a.x, a.z, 0, 0.25); decal(s, new T.PlaneGeometry(90, 1040), 0x8d9a5a, a.x, a.z, 0.5, 0.26, 0.45); decal(s, new T.PlaneGeometry(90, 900), 0x8d9a5a, a.x, a.z, -0.75, 0.27, 0.4); decal(s, new T.RingGeometry(548, 564, 64), 0x77746a, a.x, a.z, 0, 0.28);
     for (let i = 0; i < 3; i++) add(s, MODELS.hangar(), a.x - 610, a.z - 120 + i * 95, Math.PI / 2);
     add(s, MODELS.tower(), a.x - 590, a.z + 190, Math.PI / 2);
     for (let i = 0; i < 9; i++) add(s, MODELS.hut(), a.x - 660 - (i % 3) * 26, a.z + 220 + Math.floor(i / 3) * 34, r() < 0.5 ? 0 : 0.05);

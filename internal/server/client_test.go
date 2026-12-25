@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"path"
 	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -22,44 +21,32 @@ func readClient(t *testing.T, name string) string {
 	return string(b)
 }
 
-// The server and the browser client must agree on levels, difficulties,
-// themes and the roster.
+// The server and the browser client must agree on difficulties, themes,
+// graphics levels and aircraft.
 func TestClientServerAgree(t *testing.T) {
-	for file, re := range map[string]string{
-		"js/campaign.js": `export const LEVELS = (\d+);`,
-		"js/stages.js":   `export const LEVEL_COUNT = (\d+);`,
-	} {
-		m := regexp.MustCompile(re).FindStringSubmatch(readClient(t, file))
+	settings, planes := readClient(t, "js/settings.js"), readClient(t, "js/data/planes.js")
+	list := func(name string) string {
+		m := regexp.MustCompile(`export const ` + name + ` = \[([^\]]*)\]`).FindStringSubmatch(settings)
 		if m == nil {
-			t.Fatalf("%s: level count not found", file)
+			t.Fatalf("%s not found", name)
 		}
-		if n, _ := strconv.Atoi(m[1]); n != config.LevelCount {
-			t.Errorf("%s has %d levels, server %d", file, n, config.LevelCount)
-		}
+		return strings.NewReplacer("'", "", " ", "").Replace(m[1])
 	}
-	settings := readClient(t, "js/settings.js")
+	if got := list("THEMES"); got != strings.Join(config.Themes, ",") {
+		t.Errorf("themes: client %s, server %v", got, config.Themes)
+	}
+	if got := list("GRAPHICS"); got != strings.Join(config.GraphicsModes, ",") {
+		t.Errorf("graphics: client %s, server %v", got, config.GraphicsModes)
+	}
 	for _, d := range config.Difficulties {
-		if !strings.Contains(settings, "id: '"+d+"'") {
-			t.Errorf("difficulty %q missing in settings.js", d)
+		if !strings.Contains(planes, "\n  "+d+": {") {
+			t.Errorf("difficulty %q missing in planes.js", d)
 		}
 	}
-	for _, th := range config.Themes {
-		if !strings.Contains(settings, "  "+th+": {") {
-			t.Errorf("theme %q missing in settings.js", th)
+	for _, m := range regexp.MustCompile(`(?m)^  ([a-z0-9]+): \{ side:`).FindAllStringSubmatch(planes, -1) {
+		if !validPlane(m[1]) {
+			t.Errorf("plane %q unknown to the server", m[1])
 		}
-	}
-	for _, g := range config.GraphicsModes {
-		if !strings.Contains(settings, "'"+g+"'") {
-			t.Errorf("graphics mode %q missing in settings.js", g)
-		}
-	}
-	ids := regexp.MustCompile(`(?m)^    id: '([a-z]+)'`).FindAllStringSubmatch(readClient(t, "js/fighters.js"), -1)
-	var got []string
-	for _, m := range ids {
-		got = append(got, m[1])
-	}
-	if strings.Join(got, ",") != strings.Join(Fighters, ",") {
-		t.Errorf("roster mismatch:\nclient %v\nserver %v", got, Fighters)
 	}
 }
 
@@ -101,27 +88,29 @@ func TestClientFilesEmbedded(t *testing.T) {
 	}
 }
 
-func TestSubmitStatistics(t *testing.T) {
+func TestSubmitDetails(t *testing.T) {
 	_, h := newTestServer(t, nil)
-	tok := runToken(t, h, "normal", 1)
+	tok := runToken(t, h, "normal", "campaign")
 	for _, body := range []string{
-		`{"token":"` + tok + `","name":"x","score":10,"level":1,"fighter":"nobody","maxCombo":1,"difficulty":"normal"}`,
-		`{"token":"` + tok + `","name":"x","score":10,"level":1,"fighter":"rico","maxCombo":5000,"difficulty":"normal"}`,
-		`{"token":"` + tok + `","name":"x","score":10,"level":3,"fighter":"rico","maxCombo":1,"cleared":true,"difficulty":"normal"}`,
-		`{"token":"` + tok + `","name":"x","score":10,"level":41,"fighter":"rico","maxCombo":1,"difficulty":"normal"}`,
+		`{"token":"` + tok + `","name":"x","score":10,"mode":"campaign","mission":"b10","plane":"concorde","difficulty":"normal"}`,
+		`{"token":"` + tok + `","name":"x","score":10,"mode":"campaign","mission":"../x","plane":"spitfire","difficulty":"normal"}`,
+		`{"token":"` + tok + `","name":"x","score":10,"mode":"quick","mission":"b10","plane":"spitfire","difficulty":"normal"}`,
 	} {
 		if r := do(h, "POST", "/api/scores", body, nil); r.code != http.StatusBadRequest {
 			t.Errorf("%s: got %d %s", body, r.code, r.body)
 		}
 	}
-	ok := `{"token":"` + tok + `","name":"Champ","score":10,"level":40,"fighter":"kain","maxCombo":12,"cleared":true,"difficulty":"normal"}`
+	ok := `{"token":"` + tok + `","name":"Ace","score":10,"mode":"campaign","mission":"b10","plane":"he111","kills":12,"cleared":true,"difficulty":"normal"}`
 	r := do(h, "POST", "/api/scores", ok, nil)
-	if r.code != 200 || !strings.Contains(r.body, `"fighter":"kain"`) || !strings.Contains(r.body, `"cleared":true`) {
+	if r.code != 200 || !strings.Contains(r.body, `"plane":"he111"`) || !strings.Contains(r.body, `"cleared":true`) {
 		t.Fatalf("valid submit: %d %s", r.code, r.body)
 	}
 	// the launcher reads the overall table
 	r = do(h, "GET", "/api/scores?difficulty=all", "", nil)
-	if r.code != 200 || !strings.Contains(r.body, `"entries":[{"name":"Champ"`) {
+	if r.code != 200 || !strings.Contains(r.body, `"entries":[{"name":"Ace"`) {
 		t.Fatalf("all scores: %d %s", r.code, r.body)
+	}
+	if r = do(h, "GET", "/api/scores?difficulty=normal&mode=quick", "", nil); !strings.Contains(r.body, `"entries":[]`) {
+		t.Errorf("campaign score in the quick table: %s", r.body)
 	}
 }

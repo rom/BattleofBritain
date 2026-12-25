@@ -20,9 +20,11 @@ export class Menus {
   constructor(app) { this.app = app; this.q = { kind: 'free', plane: 'spitfire', sky: 'morning', place: 'channel' }; this.party = null; }
   get diff() { return DIFF_IDS.includes(settings.difficulty) ? settings.difficulty : DIFF_IDS.includes(this.app.cfg.defaultDifficulty) ? this.app.cfg.defaultDifficulty : 'normal'; }
   /** Shows a screen and remembers how to draw it again (language change). */
-  go(draw, node, back, o = {}) { this.again = draw; this.isTitle = !!o.title; this.typing = null; this.app.sound.hush(); show(node, { back, ...o }); return node; }
-  blank(node) { this.isTitle = false; this.typing = null; this.app.sound.hush(); root().back = null; root().replaceChildren(...(node ? [node] : [])); }
-  redraw() { if (this.app.play?.paused) { this.unpause?.(); this.pause(); return; } this.again?.(); }
+  /** For steps that wait for something: false when the player has moved on meanwhile. */
+  after() { const n = this.step = (this.step || 0) + 1; return () => n === this.step; }
+  go(draw, node, back, o = {}) { this.after(); this.again = draw; this.isTitle = !!o.title; this.typing = null; this.app.sound.hush(); show(node, { back, ...o }); return node; }
+  blank(node) { this.after(); this.isTitle = false; this.typing = null; this.app.sound.hush(); root().back = null; root().replaceChildren(...(node ? [node] : [])); }
+  redraw() { if (this.over) { this.stale = true; this.again?.(); return; } if (this.app.play?.paused) { this.unpause?.(); this.pause(); return; } this.again?.(); }
   frame(dt) {
     const y = this.typing; if (!y) return; y.t += dt; const n = Math.min(y.text.length, Math.floor(y.t * 38)); if (n !== y.n) { y.node.firstChild.data = y.text.slice(0, n); y.node.lastChild.textContent = y.text.slice(n); if (n % 3 === 0 && y.keys) this.app.sound.play('key'); y.n = n; } const R = this.app.briefing; if (R) R.talking = n < y.text.length ? 1 : 0; if (n >= y.text.length) { this.typing = null; this.app.sound.hush(); }
   }
@@ -65,7 +67,7 @@ export class Menus {
     const fit = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; const s = Math.max(w / 1536, h / 1152, Math.min(w / sw, h / sh)), x = clamp(w / 2 - cx * s, w - 1536 * s, 0), y = clamp(h / 2 - cy * s, h - 1152 * s, 0); Object.assign(canvas.style, { width: 1536 * s + 'px', height: 1152 * s + 'px', left: x + 'px', top: y + 'px' }); buttons.forEach((b, i) => { b.style.left = x + at[i][0] * s + 'px'; b.style.top = y + at[i][1] * s + 'px'; }); };
     this.fitMap?.disconnect(); this.fitMap = new ResizeObserver(fit); this.fitMap.observe(box); return { fit, select: (i) => { sel = i; buttons.forEach((b, j) => b.classList.toggle('sel', j === i)); void sel; } };
   }
-  async begin(id) { const c = CAMPAIGNS[id], C = campaign(id); if (!C.run) { C.run = { i: 0, score: 0, diff: this.diff, token: '', plane: C.plane || c.planes[0] }; saveProgress(); } if (!C.run.token) { C.run.token = await startRun(C.run.diff, 'campaign'); saveProgress(); } this.briefing({ type: 'camp', id, m: c.missions[C.run.i], hero: c.hero }); }
+  async begin(id) { const ok = this.after(); const c = CAMPAIGNS[id], C = campaign(id); if (!C.run) { C.run = { i: 0, score: 0, diff: this.diff, token: '', plane: C.plane || c.planes[0] }; saveProgress(); } if (!C.run.token) { C.run.token = await startRun(C.run.diff, 'campaign'); saveProgress(); } if (!ok()) return; this.briefing({ type: 'camp', id, m: c.missions[C.run.i], hero: c.hero }); }
   planeOf(ctx) { const m = MISSIONS[ctx.m]; if (m.plane) return m.plane; if (ctx.type === 'camp') { const c = CAMPAIGNS[ctx.id], p = campaign(ctx.id).plane; return c.planes.includes(p) ? p : c.planes[0]; } return ctx.plane || (m.side === 'raf' ? 'spitfire' : 'bf109'); }
 
   hangar(id) {
@@ -80,7 +82,7 @@ export class Menus {
 
   // --- briefing, flight and result -------------------------------------------------------------
   async briefing(ctx) {
-    const m = MISSIONS[ctx.m], [title, brief, goal] = t('missions.' + ctx.m), who = m.speaker || (m.side === 'raf' ? 'hale' : 'voss'), back = () => (ctx.type === 'camp' ? this.camp(ctx.id) : this.missions(ctx.m)); this.app.music.play('briefing'); await this.app.backRoom(who); const text = this.speak(brief, who), y = this.typing;
+    const m = MISSIONS[ctx.m], [title, brief, goal] = t('missions.' + ctx.m), who = m.speaker || (m.side === 'raf' ? 'hale' : 'voss'), back = () => (ctx.type === 'camp' ? this.camp(ctx.id) : this.missions(ctx.m)); const ok = this.after(); this.app.music.play('briefing'); await this.app.backRoom(who); if (!ok()) return; const text = this.speak(brief, who), y = this.typing;
     this.go(() => this.briefing(ctx), el('section.screen', {}, head('', back), el('div.brief.grow', {}, el('div.paper', { onclick: () => { if (this.typing) this.typing.t = 999; } }, el('p.dim', { text: `${day(m.date)} · ${t(`cast.${who}.0`)}` }), el('h2', { text: title }), text, el('p', { vars: { margin: '1rem 0' } }, el('b', { text: t('camp.target') + ': ' }), goal), el('p.dim', { text: `${t('kinds.' + m.kind)} · ${t(`planes.${this.planeOf(ctx)}.0`)} · ${t('diff.' + this.diffOf(ctx))}` }), el('div.row.acts', {}, btn(t('camp.fly'), () => this.takeoff(ctx), { cls: 'main', auto: true }))))), back); this.typing = y;
   }
   diffOf(ctx) { return ctx.type === 'camp' ? campaign(ctx.id).run?.diff || this.diff : ctx.diff || this.diff; }
@@ -99,7 +101,7 @@ export class Menus {
     A.music.play(won ? 'win' : 'lose'); if (won && !quick && !this.party?.room) await A.film((c) => c.home(m.side, sim.players[0].type, ctx.hero || (m.side === 'raf' ? 'ashford' : 'brenner'), true)); this.debrief(ctx, { sim, won, got, merit, all, complete, C });
   }
   async debrief(ctx, r) {
-    const { sim, won, got, merit, all, complete, C } = r, A = this.app, s = sim.stats, quick = ctx.type === 'quick', m = sim.m, who = m.speaker || (m.side === 'raf' ? 'hale' : 'voss'); await A.backRoom(who); const txt = won ? t(`missions.${ctx.m}.3`) : quick ? t('missions.quick.3') : t('result.why.' + (sim.why || 'down')), line = r.told ? el('p.type', { text: txt }) : this.speak(txt, who), y = this.typing; r.told = true;
+    const { sim, won, got, merit, all, complete, C } = r, A = this.app, s = sim.stats, quick = ctx.type === 'quick', m = sim.m, who = m.speaker || (m.side === 'raf' ? 'hale' : 'voss'), ok = this.after(); await A.backRoom(who); if (!ok()) return; const txt = won ? t(`missions.${ctx.m}.3`) : quick ? t('missions.quick.3') : t('result.why.' + (sim.why || 'down')), line = r.told ? el('p.type', { text: txt }) : this.speak(txt, who), y = this.typing; r.told = true;
     const row = (k, v) => [el('span', { text: t('result.' + k) }), el('b.num', { text: v })], rows = [...row('kills', num(s.kills)), ...(s.bombers ? row('bombers', num(s.bombers)) : []), ...(s.ground ? row('ground', num(s.ground)) : []), ...row('acc', Math.round((s.shots ? s.hits / s.shots : 0) * 100) + ' %'), ...row('combo', num(s.combo)), ...row('lostplanes', num(s.lost)), ...(quick ? row('wave', num(sim.loop + 1)) : []), ...row('time', clock(sim.t))];
     if (won && sim.bonus) for (const [k, n] of Object.entries(sim.bonus)) if (n) rows.push(...row(k === 'acc' ? 'accb' : k, '+' + num(n * sim.diff.score))); rows.push(el('span.tot', { text: t('result.points') }), el('b.tot.num', { text: num(sim.score) })); if (C && won) rows.push(...row('total', num(all)), ...row('merit', '+' + num(merit)));
     const submit = (score, mode, token, d) => this.enter({ score, mode, token, difficulty: d, mission: ctx.m, plane: sim.players[0].type, kills: s.kills, cleared: won, after: () => (ctx.type === 'mission' ? this.missions(ctx.m) : ctx.type === 'camp' ? this.camp(ctx.id) : this.home()) }); let b; const endCamp = () => { const run = C.run; C.run = null; saveProgress(); submit(run.score, 'campaign', run.token, run.diff); };
@@ -143,7 +145,7 @@ export class Menus {
   /** Starts a mission or quick game, alone, for two, or for a net crew. */
   async launch({ m, plane }) {
     const A = this.app, d = this.diff, R = this.party?.room; if (R) { this.startNet(m, plane, d); return; } const local = this.party?.type === 'local'; if (m !== 'quick') { this.briefing({ type: 'mission', m, plane, local, diff: d }); return; }
-    const token = await startRun(d, 'quick'), Q = this.q, seed = (Math.random() * 1e9) | 0, mission = quickMission({ ...Q, side: PLANES[Q.plane].side, seed }), p = { plane: Q.plane, name: local ? settings.name || t('coop.p1') : settings.name }, ctx = { type: 'quick', m: 'quick', token, dif: d }; this.ctx = ctx; A.fly({ mission, difficulty: d, endless: true, seed, local: local ? 2 : 1, players: [p, ...(local ? [{ plane: Q.plane, name: settings.name2 || t('coop.p2') }] : [])], onEnd: (sim) => this.result(ctx, sim) });
+    const ok = this.after(), token = await startRun(d, 'quick'), Q = this.q; if (!ok()) return; const seed = (Math.random() * 1e9) | 0, mission = quickMission({ ...Q, side: PLANES[Q.plane].side, seed }), p = { plane: Q.plane, name: local ? settings.name || t('coop.p1') : settings.name }, ctx = { type: 'quick', m: 'quick', token, dif: d }; this.ctx = ctx; A.fly({ mission, difficulty: d, endless: true, seed, local: local ? 2 : 1, players: [p, ...(local ? [{ plane: Q.plane, name: settings.name2 || t('coop.p2') }] : [])], onEnd: (sim) => this.result(ctx, sim) });
   }
   demo(id) { const m = MISSIONS[id], plane = m.plane || (m.side === 'raf' ? (Math.random() < 0.6 ? 'spitfire' : 'hurricane') : 'bf109'); this.app.fly({ mission: m, difficulty: 'easy', players: [{ plane }], demo: true, onEnd: () => { this.app.end(); this.title(); } }); }
 
@@ -154,7 +156,7 @@ export class Menus {
     const m = el('div.modal', {}, el('div.panel', {}, el('h2', { text: t('pause.title') }), P.o.mission.quick ? null : el('p', { text: t(`missions.${P.o.mission.id}.2`) }), el('div.menu', { vars: { width: '100%' } }, el('button', { text: t('pause.resume'), autofocus: '', onclick: resume }), !net ? el('button', { text: t('pause.restart'), onclick: () => { A.end(); if (ctx.type === 'quick') this.startQuick(); else this.takeoff({ ...ctx, again: true }); } }) : null, el('button', { text: t('ui.settings'), onclick: () => this.overlay((b) => this.settings(b)) }), el('button', { text: t('ui.help'), onclick: () => this.overlay((b) => this.help(b)) }), el('button', { text: t('pause.quit'), onclick: quit }), A.framed ? el('button', { text: t('ui.exit'), onclick: () => A.exit() }) : null))); m.back = resume; root().append(m); m.querySelector('button').focus();
   }
   /** Settings or help on top of a paused flight. */
-  overlay(f) { const old = [...root().childNodes], ob = root().back, ag = this.again, back = () => { root().replaceChildren(...old); root().back = ob; this.again = ag; if (this.stale) { this.stale = false; this.redraw(); } else root().querySelector('.modal button')?.focus(); }; f(back); }
+  overlay(f) { const old = [...root().childNodes], ob = root().back, ag = this.again, back = () => { this.over = false; root().replaceChildren(...old); root().back = ob; this.again = ag; if (this.stale) { this.stale = false; this.redraw(); } else root().querySelector('.modal button')?.focus(); }; this.over = true; f(back); }
 
   // --- co-op -------------------------------------------------------------------------------------------
   coop(msg) {
