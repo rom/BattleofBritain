@@ -1,0 +1,57 @@
+{
+  "listen": "0.0.0.0",
+  "port": 1940,
+  "dataDir": "/var/lib/battleofbritain",
+  "logLevel": "info",
+  "logFormat": "text",
+  "trustProxyHeaders": false,
+  "trustedProxies": ["127.0.0.0/8", "::1/128"],
+  "frameAncestors": ["'self'"],
+  "tls": {
+    "cert": "",
+    "key": "",
+    "redirectPort": 0,
+    "acmeWebroot": "/var/lib/battleofbritain/acme",
+    "hsts": false,
+    "minVersion": "1.2"
+  },
+  "sandbox": {
+    "enabled": true,
+    "user": "battleofbritain",
+    "group": "battleofbritain",
+    "strict": false,
+    "noNewPrivs": true,
+    "landlock": true,
+    "seccomp": true,
+    "dropCapabilities": true,
+    "extraReadPaths": []
+  },
+  "game": {
+    "title": "Battle of Britain: Skies of 1940",
+    "defaultDifficulty": "normal",
+    "scoresPerTable": 10,
+    "maxNameLength": 14,
+    "unlockAll": false,
+    "touchControls": "auto",
+    "theme": "command",
+    "graphics": "auto",
+    "language": "auto",
+    "music": true,
+    "sound": true,
+    "demoDelay": 45,
+    "coop": true,
+    "coopMaxRooms": 64,
+    "coopMaxPlayers": 4,
+    "runTokenTTL": "720h",
+    "maxScorePerSecond": 2500
+  },
+  "limits": {
+    "requestsPerMinute": 900,
+    "scoresPerMinute": 6,
+    "maxBodyBytes": 16384,
+    "maxHeaderBytes": 16384,
+    "readTimeout": "15s",
+    "writeTimeout": "30s",
+    "idleTimeout": "2m"
+  }
+}

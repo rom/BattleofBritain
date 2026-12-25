@@ -1,0 +1,122 @@
+## <summary>Battle of Britain (battleofbritain) air combat game server.</summary>
+
+########################################
+## <summary>
+##	Execute battleofbritain in the battleofbritain domain.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed to transition.</summary>
+## </param>
+#
+interface(`battleofbritain_domtrans',`
+	gen_require(`
+		type battleofbritain_t, battleofbritain_exec_t;
+	')
+
+	corecmd_search_bin($1)
+	domtrans_pattern($1, battleofbritain_exec_t, battleofbritain_t)
+')
+
+########################################
+## <summary>
+##	Read the battleofbritain configuration.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`battleofbritain_read_config',`
+	gen_require(`
+		type battleofbritain_etc_t;
+	')
+
+	files_search_etc($1)
+	read_files_pattern($1, battleofbritain_etc_t, battleofbritain_etc_t)
+	list_dirs_pattern($1, battleofbritain_etc_t, battleofbritain_etc_t)
+')
+
+########################################
+## <summary>
+##	Install TLS certificates for battleofbritain
+##	(e.g. a certbot deploy hook domain).
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`battleofbritain_manage_certs',`
+	gen_require(`
+		type battleofbritain_etc_t, battleofbritain_cert_t;
+	')
+
+	list_dirs_pattern($1, battleofbritain_etc_t, battleofbritain_etc_t)
+	manage_files_pattern($1, battleofbritain_cert_t, battleofbritain_cert_t)
+')
+
+########################################
+## <summary>
+##	Write ACME HTTP-01 challenge files into the battleofbritain webroot.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`battleofbritain_manage_acme',`
+	gen_require(`
+		type battleofbritain_var_lib_t, battleofbritain_acme_t;
+	')
+
+	files_search_var_lib($1)
+	search_dirs_pattern($1, battleofbritain_var_lib_t, battleofbritain_var_lib_t)
+	manage_dirs_pattern($1, battleofbritain_acme_t, battleofbritain_acme_t)
+	manage_files_pattern($1, battleofbritain_acme_t, battleofbritain_acme_t)
+')
+
+########################################
+## <summary>
+##	Manage the battleofbritain service with systemctl.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`battleofbritain_systemctl',`
+	gen_require(`
+		type battleofbritain_t, battleofbritain_unit_file_t;
+	')
+
+	systemd_exec_systemctl($1)
+	init_reload_services($1)
+	allow $1 battleofbritain_unit_file_t:file read_file_perms;
+	allow $1 battleofbritain_unit_file_t:service manage_service_perms;
+	ps_process_pattern($1, battleofbritain_t)
+')
+
+########################################
+## <summary>
+##	All of the rules required to administrate
+##	an battleofbritain environment.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+## <param name="role">
+##	<summary>Role allowed access.</summary>
+## </param>
+#
+interface(`battleofbritain_admin',`
+	gen_require(`
+		type battleofbritain_t, battleofbritain_etc_t, battleofbritain_cert_t;
+		type battleofbritain_var_lib_t, battleofbritain_acme_t;
+	')
+
+	allow $1 battleofbritain_t:process { ptrace signal_perms };
+	ps_process_pattern($1, battleofbritain_t)
+
+	files_search_etc($1)
+	admin_pattern($1, { battleofbritain_etc_t battleofbritain_cert_t })
+	files_search_var_lib($1)
+	admin_pattern($1, { battleofbritain_var_lib_t battleofbritain_acme_t })
+
+	battleofbritain_systemctl($1)
+')
