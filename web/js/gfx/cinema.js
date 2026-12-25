@@ -3,6 +3,7 @@
 import * as T from '../vendor/three.min.js';
 import { TAU, clamp, damp, lerp, smooth } from '../util.js';
 import { AIRFIELDS, LONDON, RADARS, TOWNS, height, shore, surface } from '../sim/world.js';
+import { PLANES } from '../data/planes.js';
 import { makeBust, makeFigure } from './people.js';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
@@ -43,7 +44,7 @@ export class Room {
 /** Directed shots in the open world. */
 export class Cinema {
   constructor(stage) { this.s = stage; this.t = 0; this.cam = new T.PerspectiveCamera(45, 1, 0.3, 60000); this.act = null; this.set = []; }
-  clear() { for (const f of this.set) f(); this.set = []; this.act = null; }
+  clear() { for (const f of this.set) f(); this.set = []; this.act = null; this.kind = ''; }
   plane(type, o = {}) { const a = this.s.acquire(type, o); a.root.scale.setScalar(o.scale || 1); a.root.rotation.set(0, 0, 0); a.setGear(!!o.gear); this.set.push(() => { a.setGear(false); this.s.release(a); }); return a; }
   async figure(kind, person) { const f = await makeFigure(kind, person, { detail: 1 }); this.s.group.add(f.root); f.root.traverse((m) => { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; }); this.set.push(() => this.s.group.remove(f.root)); return f; }
 
@@ -51,6 +52,12 @@ export class Cinema {
   title(side = 'raf', sky = 'morning') {
     this.clear(); this.s.clear(); this.s.setSky(sky, { clouds: 0.75, base: 760, seed: 11 }); this.s.sky.setShadowBox(50); const types = side === 'raf' ? ['spitfire', 'spitfire', 'hurricane'] : ['bf109', 'bf109', 'he111'], P = types.map((t, i) => ({ a: this.plane(t, { scale: 1 }), o: [[0, 0, 0], [15, -1.5, 13], [-17, 1, 17]][i], i })); this.s.land.prepare(V(-3200, 400, 1500)); let x = -3200; this.kind = 'title';
     this.act = (dt, t) => { x += 62 * dt; if (x > 9500) x = -9500; const y = 420, z = 1300 + Math.sin(x / 2600) * 500, c = V(x, y, z); for (const { a, o, i } of P) { a.root.position.set(x - o[2] + Math.sin(t * 0.5 + i) * 0.8, y + o[1] + Math.sin(t * 0.8 + i * 2) * 0.5, z + o[0] + Math.sin(t * 0.37 + i) * 0.6); a.root.rotation.set(Math.sin(t * 0.6 + i) * 0.02, -Math.PI / 2, Math.sin(t * 0.55 + i * 1.7) * 0.07); a.spin(dt); } const an = 2.5 + Math.sin(t * 0.07) * 0.75, r = 24 + Math.sin(t * 0.11) * 5; this.cam.position.set(c.x + Math.cos(an) * -r * 0.9, c.y + 3 + Math.sin(t * 0.09) * 4, c.z + Math.sin(an) * r + 6); this.look(c.x - 3, c.y + 0.6, c.z - 1, 42); return c; }; this.t = 0;
+  }
+  /** An aircraft on the grass, seen from a slowly circling camera (menus). */
+  show(type) {
+    const side = PLANES[type].side, f = AIRFIELDS.find((a) => a.id === (side === 'raf' ? 'hawkinge' : 'wissant')), gx = f.x + 40, gz = f.z + 60; if (this.kind === 'show' && this.showing === type) return; const t0 = this.kind === 'show' ? this.t : 0;
+    this.clear(); this.s.clear(); this.s.setSky('morning', { clouds: 0.5, base: 900, seed: 5 }); this.s.sky.setShadowBox(24); this.s.land.prepare(V(gx, 60, gz)); const a = this.plane(type, { gear: true }), S = PLANES[type].size, gy = surface(gx, gz) + 0.3, tail = { he111: 0.13, do17: 0.13, ju88: 0.11 }[type] || 0.2; a.root.position.set(gx, gy + a.gearHeight, gz); a.root.rotation.set(tail, Math.PI, 0); this.kind = 'show'; this.showing = type; this.t = t0;
+    this.act = (dt, t) => { a.spin(dt * 0.12); const an = 0.85 + Math.sin(t * 0.13) * 1.05, w = this.s.e.W / this.s.e.H, r = S[0] * (w < 1 ? 4.6 : 3.3) + 2, c = Math.cos(an), s = Math.sin(an), k = w < 1 ? 0 : S[0] * 0.95; this.cam.position.set(gx + s * r, gy + 1.6 + S[0] * 0.34, gz + c * r); this.look(gx - c * k, gy + (w < 1 ? -S[0] * 0.75 : 1.2), gz + s * k, 38); return V(gx, gy, gz); };
   }
   look(x, y, z, fov = 45) { const a = this.s.e.W / this.s.e.H; this.cam.up.set(0, 1, 0); this.cam.lookAt(x, y, z); const f = a < 1 ? Math.min(80, fov * 1.5) : fov; if (Math.abs(f - this.cam.fov) > 0.01) { this.cam.fov = f; this.cam.updateProjectionMatrix(); } this.cam.updateMatrixWorld(); }
 

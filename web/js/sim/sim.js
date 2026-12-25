@@ -55,7 +55,7 @@ export class Sim {
   }
   place(p, i) {
     p.yaw = this.yaw; p.pitch = 0; p.roll = 0; p.speed = PLANES[p.type].speed; p.y = this.alt; p.heat = 0;
-    if (this.railed) { p.u = (i - (this.players?.length > 1 || i ? 0.5 : 0)) * 44; p.v = this.kind === 'iso' ? -18 : -34; if (this.kind === 'gunner' || this.kind === 'bomb') p.u = p.v = 0; Object.assign(p, this.world(p.u, p.v)); if (this.kind === 'iso') p.y = surface(p.x, p.z) + 80; } else { const s = Math.cos(this.yaw), c = Math.sin(this.yaw); p.x = this.m.place[0] + s * i * 46; p.z = this.m.place[1] + c * i * 46; p.y = Math.max(this.alt, surface(p.x, p.z) + 200); }
+    if (this.railed) { p.u = (i - (this.players?.length > 1 || i ? 0.5 : 0)) * 44; p.v = this.kind === 'iso' ? -18 : -34; if (this.kind === 'gunner' || this.kind === 'bomb') { p.u = this.kind === 'bomb' ? i * 64 : 0; p.v = 0; } Object.assign(p, this.world(p.u, p.v)); if (this.kind === 'iso') p.y = surface(p.x, p.z) + 80; } else { const s = Math.cos(this.yaw), c = Math.sin(this.yaw); p.x = this.m.place[0] + s * i * 46; p.z = this.m.place[1] + c * i * 46; p.y = Math.max(this.alt, surface(p.x, p.z) + 200); }
   }
   /** Position of a formation slot behind a leader. */
   slot(l, i, form = this.form) { const [r, u, f] = FORMATIONS[form](i), s = Math.sin(l.yaw), c = Math.cos(l.yaw); return { x: l.x + c * r + s * f, y: Math.max(l.y + u, 60), z: l.z + s * r - c * f, yaw: l.yaw }; }
@@ -138,7 +138,7 @@ export class Sim {
 
   hit(e, dmg, own, player) {
     if (e.hp <= 0 || e.inv > 0) return; const pl = e.player !== undefined;
-    if (pl) { if (this.god) dmg = 0; dmg *= this.railed ? 1 : 0.9; e.hurt = 0.35; this.shake = Math.max(this.shake, 0.25); this.emit('hurt', { player: e.player }); e.calm = 0; }
+    if (pl) { if (this.god) dmg = 0; dmg *= this.railed ? 1 : 0.9; e.hurt = 0.35; this.shake = Math.max(this.shake, 0.25); this.emit('hurt', { player: e.player, from: own }); e.calm = 0; }
     e.hp -= dmg; e.last = own; e.hitT = 0.12; if (player !== undefined) { this.stats.hits++; e.byPlayer = player; }
     if (e.hp <= 0) this.down(e, player ?? (e.byPlayer !== undefined && e.hitT > 0 ? e.byPlayer : undefined));
   }

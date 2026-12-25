@@ -154,6 +154,8 @@ export async function makeBust(name) {
     root, name, header,
     /** level 0..1 drives the mouth; negative keeps the built-in chatter off */
     set smile(v) { u.uSmile.value = v; }, set talking(v) { st.talk = v; }, get talking() { return st.talk; },
+    /** keeps the mouth at a fixed opening (used to paint the radio portraits) */
+    set jaw(v) { st.hold = v; },
     update(dt, t) {
       st.blink -= dt; if (st.blink < 0) { st.blink = 1.5 + Math.random() * 4; st.bt = 0; }
       st.bt += dt; const b = st.bt < 0.16 ? Math.sin(st.bt / 0.16 * Math.PI) : 0;
@@ -161,7 +163,7 @@ export async function makeBust(name) {
       st.gx += (st.look[0] - st.gx) * Math.min(1, dt * 14); st.gy += (st.look[1] - st.gy) * Math.min(1, dt * 14);
       const chat = st.talk * Math.max(0, 0.5 + 0.55 * Math.sin(t * 17.3) * Math.sin(t * 7.1 + 1) + 0.35 * Math.sin(t * 29));
       st.jaw += (Math.min(1, chat) - st.jaw) * Math.min(1, dt * 22);
-      u.uJaw.value = st.jaw; u.uBrow.value = Math.sin(t * 0.9) * 0.25 + st.talk * 0.6 * Math.max(0, Math.sin(t * 2.3));
+      u.uJaw.value = st.hold ?? st.jaw; u.uBrow.value = Math.sin(t * 0.9) * 0.25 + st.talk * 0.6 * Math.max(0, Math.sin(t * 2.3));
       st.yaw += (Math.sin(t * 0.43) * 0.13 + st.gx * 0.3 - st.yaw) * Math.min(1, dt * 3);
       st.pitch += (Math.sin(t * 0.61) * 0.03 + st.talk * 0.05 * Math.sin(t * 5.3) - st.pitch) * Math.min(1, dt * 6);
       eul.set(st.pitch, st.yaw, Math.sin(t * 0.37) * 0.035); rig.setRotationFromEuler(eul);
