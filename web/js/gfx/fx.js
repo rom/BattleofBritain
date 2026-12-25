@@ -68,7 +68,7 @@ gl_FragColor=vec4(c*al,al*(1.-add));}`,
     for (let i = 0; i < n * 0.8; i++) { const c = 0.05 + this.r() * 0.1; this.emit(0, x + R() * 3 * k, y + R() * 3 * k, z + R() * 3 * k, vx * 0.3 + R() * 11 * k, vy * 0.2 + R() * 9 * k + 5, vz * 0.3 + R() * 11 * k, 2 + this.r() * 2.6, 3 * k, 13 * k, c, c, c, 0.72, 1.5, -1); }
     for (let i = 0; i < n; i++) this.emit(2, x, y, z, vx * 0.6 + R() * 75 * k, vy * 0.6 + R() * 75 * k, vz * 0.6 + R() * 75 * k, 0.6 + this.r() * 0.9, 0.5, 0.12, 8, 4.2, 1.2, 1, 0.8, 14);
     for (let i = 0; i < 5 + size * 5; i++) this.chunk(x, y, z, vx * 0.7 + R() * 32 * k, vy * 0.7 + R() * 32 * k + 8, vz * 0.7 + R() * 32 * k, 0.5 + this.r() * 1.5 * k);
-    const l = this.lights[this.li++ % 2]; l.position.set(x, y, z); l.intensity = 26000 * k; l.color.setHex(0xffa050);
+    const l = this.lights[this.li++ % 2]; l.position.set(x, y, z); l.intensity = 8000 * k; l.color.setHex(0xffa050);
     if (Math.hypot(x - this.cam.x, y - this.cam.y, z - this.cam.z) < 2600) this.ring(x, y, z, 42 * k);
   }
   ring(x, y, z, size) { let r = this.rings.find((q) => q.t <= 0); if (!r) { if (this.rings.length > 8) return; const m = new T.Mesh(new T.RingGeometry(0.95, 1, 64), new T.MeshBasicMaterial({ color: 0xfff2d8, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false })); this.scene.add(m); r = { m }; this.rings.push(r); } r.t = 0.45; r.size = size; r.m.position.set(x, y, z); r.m.visible = true; }

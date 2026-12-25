@@ -42,13 +42,18 @@ export function noise(x, y, z) {
 }
 export const fbm = (x, y, z) => noise(x, y, z) * 0.6 + noise(x * 2.1 + 7, y * 2.1, z * 2.1) * 0.3 + noise(x * 4.3, y * 4.3 + 3, z * 4.3) * 0.15;
 
-/** Naive surface nets over the box lo..hi. f(x,y,z) returns the distance. */
-export function surfaceNets(f, lo, hi, h) {
-  const n = [0, 1, 2].map((i) => Math.ceil((hi[i] - lo[i]) / h) + 1), [nx, ny, nz] = n;
+/** Grid lines from lo to hi: spacing fine inside the band, h outside. */
+function lines(lo, hi, h, band) {
+  const out = [lo]; while (out[out.length - 1] < hi) { const x = out[out.length - 1], k = band ? ss(0.25, 0, Math.max(band[0] - x, x - band[1])) : 0; out.push(x + (band ? mix(h, band[2], k) : h)); } return out;
+}
+/** Naive surface nets over the box lo..hi. f(x,y,z) returns the distance.
+ *  bands: per axis [from, to, spacing] where the grid is finer (the face). */
+export function surfaceNets(f, lo, hi, h, bands = []) {
+  const X = lines(lo[0], hi[0], h, bands[0]), Y = lines(lo[1], hi[1], h, bands[1]), Z = lines(lo[2], hi[2], h, bands[2]), nx = X.length, ny = Y.length, nz = Z.length;
   const v = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k);
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) {
     for (let i = 0; i < nx;) {
-      const d = f(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h);
+      const d = f(X[i], Y[j], Z[k]);
       v[id(i, j, k)] = d;
       // far from the surface: skip ahead (the field is close to 1-Lipschitz)
       let skip = Math.floor(Math.abs(d) * 0.45 / h) - 1;
@@ -68,7 +73,7 @@ export function surfaceNets(f, lo, hi, h) {
       sx += (a & 1) + (ax === 0 ? t : 0); sy += (a >> 1 & 1) + (ax === 1 ? t : 0); sz += (a >> 2) + (ax === 2 ? t : 0); c++;
     }
     at[id(i, j, k)] = pos.length / 3;
-    pos.push(lo[0] + (i + sx / c) * h, lo[1] + (j + sy / c) * h, lo[2] + (k + sz / c) * h);
+    pos.push(mix(X[i], X[i + 1], sx / c), mix(Y[j], Y[j + 1], sy / c), mix(Z[k], Z[k + 1], sz / c));
   }
   const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; flip ? idx.push(a, c, b, a, d, c) : idx.push(a, b, c, a, c, d); };
   for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {

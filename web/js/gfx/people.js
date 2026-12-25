@@ -49,7 +49,7 @@ float relief(vec3 p,float k){
 
 /** PBR material that reads the baked attributes and adds procedural relief. */
 export function personMaterial({ head = false } = {}) {
-  const u = { uJaw: { value: 0 }, uBrow: { value: 0 }, uHead: { value: new T.Matrix3() } };
+  const u = { uJaw: { value: 0 }, uBrow: { value: 0 }, uSmile: { value: 0.6 }, uHead: { value: new T.Matrix3() } };
   const m = new T.MeshStandardMaterial({ roughness: 1, metalness: 1 });
   m.userData.u = u;
   m.customProgramCacheKey = () => 'person' + head;
@@ -57,22 +57,21 @@ export function personMaterial({ head = false } = {}) {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
-attribute vec4 tone;attribute vec4 surf;varying vec4 vTone;varying vec3 vSurf;varying vec3 vObj;varying float vJaw;
-${head ? 'attribute vec4 morphw;uniform float uJaw,uBrow;uniform mat3 uHead;' : ''}`)
+attribute vec4 tone;attribute vec4 surf;varying vec4 vTone;varying vec3 vSurf;varying vec3 vObj;
+${head ? 'attribute vec4 morphw;uniform float uJaw,uBrow,uSmile;uniform mat3 uHead;' : ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
 ${head ? 'float hw=smoothstep(-1.62,-.95,position.y);objectNormal=normalize(mix(objectNormal,uHead*objectNormal,hw));' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-vTone=tone;vSurf=surf.xyz;vObj=position;vJaw=${head ? 'morphw.x' : '0.'};
-${head ? `float ja=uJaw*.17*morphw.x;vec3 jp=transformed-vec3(0.,-.12,-.1);transformed=vec3(0.,-.12,-.1)+vec3(jp.x,jp.y*cos(ja)-jp.z*sin(ja),jp.y*sin(ja)+jp.z*cos(ja));
-transformed.y+=morphw.y*uBrow*.07;
+vTone=tone;vSurf=surf.xyz;vObj=position;
+${head ? `float ja=uJaw*.05*morphw.x;vec3 jp=transformed-vec3(0.,-.12,-.1);transformed=vec3(0.,-.12,-.1)+vec3(jp.x,jp.y*cos(ja)-jp.z*sin(ja),jp.y*sin(ja)+jp.z*cos(ja));
+transformed.y+=morphw.y*uBrow*.07+morphw.z*.108*(1.-uJaw);
+if(position.z>.45){float cx=abs(position.x)-.25,cy=position.y+.62;float cm=exp(-(cx*cx+cy*cy)/.012)*uSmile;transformed.y+=cm*.05;transformed.x+=sign(position.x)*cm*.02;}
 vec3 hv=vec3(0.,-1.35,-.28);transformed=mix(transformed,uHead*(transformed-hv)+hv,smoothstep(-1.62,-.95,position.y));` : ''}`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec4 vTone;varying vec3 vSurf;varying vec3 vObj;varying float vJaw;${NOISE}`)
+varying vec4 vTone;varying vec3 vSurf;varying vec3 vObj;${NOISE}`)
       .replace('#include <color_fragment>', `vec3 tl=pow(vTone.rgb,vec3(2.2));float bk=floor(vSurf.z+.5);
-diffuseColor.rgb=tl*mix(.35,1.,vTone.a);
-bool mouth=vJaw>.06&&vJaw<.94&&abs(vObj.y+.6)<.032&&abs(vObj.x)<.25&&vObj.z>.6;
-if(mouth){tl=diffuseColor.rgb=vec3(.05,.01,.01);bk=0.;}`)
+diffuseColor.rgb=tl*mix(.35,1.,vTone.a);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vSurf.x/255.+(bn(vObj*18.)-.5)*.18,.08,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vSurf.y/255.;')
       .replace('#include <normal_fragment_maps>', `{vec3 dpx=dFdx(-vViewPosition),dpy=dFdy(-vViewPosition);
@@ -85,6 +84,7 @@ normal=normalize(abs(det)*normal-sign(det)*(hx*R1+hy*R2));}}`)
 float nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
 outgoingLight+=tl*vec3(.34,.075,.04)*pow(1.-nv,2.)*vTone.a*(.25+dot(outgoingLight,vec3(.33)));}
 if(bk>3.5&&bk<4.5){float nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.);outgoingLight+=tl*pow(1.-nv,2.5)*.35*dot(outgoingLight,vec3(.5));}
+outgoingLight=clamp(outgoingLight,vec3(0.),vec3(bk>4.5||bk<.5?2.6:.95));if(!(outgoingLight.r>=0.))outgoingLight=vec3(0.);
 #include <opaque_fragment>`);
   };
   return m;
@@ -153,7 +153,7 @@ export async function makeBust(name) {
   return {
     root, name, header,
     /** level 0..1 drives the mouth; negative keeps the built-in chatter off */
-    set talking(v) { st.talk = v; }, get talking() { return st.talk; },
+    set smile(v) { u.uSmile.value = v; }, set talking(v) { st.talk = v; }, get talking() { return st.talk; },
     update(dt, t) {
       st.blink -= dt; if (st.blink < 0) { st.blink = 1.5 + Math.random() * 4; st.bt = 0; }
       st.bt += dt; const b = st.bt < 0.16 ? Math.sin(st.bt / 0.16 * Math.PI) : 0;

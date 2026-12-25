@@ -26,7 +26,7 @@ const once = (f) => { let v; return () => v || (v = f()); };
 
 // --- instanced countryside -------------------------------------------------------
 const treeGeo = once(() => { // clumped crowns over a trunk; [near, far] per kind
-  const mk = (seed, sx, sy, d) => { const p = [[C(0.35, 0.55, 3.4, d ? 5 : 3), 0x3a2c1e, 0, 1.7, 0]], r = rng(seed); for (let i = 0; i < 4; i++) { const g = new T.IcosahedronGeometry(2.6 + r() * 1.3, d), a = g.attributes.position; for (let k = 0; k < a.count; k++) { const q = 0.82 + 0.36 * hash2(Math.round(a.getX(k) * 9) + i * 7, Math.round(a.getY(k) * 9 + a.getZ(k) * 31)); a.setXYZ(k, a.getX(k) * q * sx, a.getY(k) * q * sy, a.getZ(k) * q * sx); } g.computeVertexNormals(); const at = [(r() - 0.5) * 4, 5 + r() * 4 * sy, (r() - 0.5) * 4]; if (d || i < 2) p.push([g, [0x3c5a22, 0x446428, 0x35521f, 0x4f6d2c][i], ...at]); } return assemble(p); };
+  const mk = (seed, sx, sy, d) => { const p = [[C(0.35, 0.55, 3.4, d ? 5 : 3), 0x3a2c1e, 0, 1.7, 0]], r = rng(seed); for (let i = 0; i < 4; i++) { const g = new T.IcosahedronGeometry(2.6 + r() * 1.3, d), a = g.attributes.position; for (let k = 0; k < a.count; k++) { const q = 0.82 + 0.36 * hash2(Math.round(a.getX(k) * 9) + i * 7, Math.round(a.getY(k) * 9 + a.getZ(k) * 31)); a.setXYZ(k, a.getX(k) * q * sx, a.getY(k) * q * sy, a.getZ(k) * q * sx); } { const nn = g.attributes.normal; for (let k = 0; k < a.count; k++) { const x = a.getX(k), y = a.getY(k) + 0.6, z = a.getZ(k), l = Math.hypot(x, y, z) || 1, w = (hash2(Math.round(x * 9), Math.round(y * 9 + z * 31)) - 0.5) * 0.5; nn.setXYZ(k, x / l + w, y / l + w * 0.4, z / l - w); } } const at = [(r() - 0.5) * 4, 5 + r() * 4 * sy, (r() - 0.5) * 4]; if (d || i < 2) p.push([g, [0x3c5a22, 0x446428, 0x35521f, 0x4f6d2c][i], ...at]); } return assemble(p); };
   return [[mk(3, 1, 0.9, 1), mk(3, 1.25, 1.05, 0)], [mk(8, 0.75, 1.35, 1), mk(8, 0.95, 1.5, 0)]];
 });
 const houseGeo = once(() => [
@@ -40,8 +40,8 @@ const houseGeo = once(() => [
 export class Countryside {
   constructor(scene, q) {
     this.cell = 420; this.R = Math.round(5 + 2.5 * q.view); this.k = q.trees; this.cells = new Map(); this.queue = []; this.tick = 0;
-    const cap = Math.round(5000 * q.trees) + 600, T0 = treeGeo(), H = houseGeo(), sh = q.shadow > 0;
-    this.kinds = [T0[0], T0[1], [H[0], H[0]], [H[1], H[1]], [H[2], H[2]]].map(([a, b], i) => ({ near: this.inst(scene, a, i < 2 ? 700 : 260, sh), far: this.inst(scene, b, i < 2 ? cap : 900, false) }));
+    const cap = Math.round(8000 * q.trees) + 600, T0 = treeGeo(), H = houseGeo(), sh = q.shadow > 0;
+    this.kinds = [T0[0], T0[1], [H[0], H[0]], [H[1], H[1]], [H[2], H[2]]].map(([a, b], i) => ({ near: this.inst(scene, a, i < 2 ? 1500 : 260, sh), far: this.inst(scene, b, i < 2 ? cap : 900, false) }));
     this.m = new T.Matrix4(); this.q = new T.Quaternion(); this.up = new T.Vector3(0, 1, 0); this.f = new T.Frustum(); this.s = new T.Sphere(new T.Vector3(), 330); this.pv = new T.Matrix4();
   }
   inst(scene, g, n, shadow) { const m = new T.InstancedMesh(g, M.std, n); m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(m); return m; }
@@ -49,8 +49,8 @@ export class Countryside {
   fill(cx, cz) {
     const s = this.cell, r = rng((cx * 7349) ^ (cz * 9151)), list = [], X = cx * s, Z = cz * s, k = this.k, T0 = town(X, Z), W = wood(X, Z);
     if (T0 > 0.3) for (let i = 0; i < 30 * T0; i++) { const x = X + (r() - 0.5) * s, z = Z + (r() - 0.5) * s, h = height(x, z); if (h > 4 && Math.hypot(x - LONDON.x, z - LONDON.z) > 2900) this.put(r() < 0.55 ? 3 : 2, x, h - 0.3, z, 0.34 + (r() < 0.5 ? 0 : Math.PI / 2), 0.85 + r() * 0.4, list); }
-    const n = W > 0.25 ? 110 * W : 13;
-    for (let i = 0; i < n * k; i++) { const x = X + (r() - 0.5) * s, z = Z + (r() - 0.5) * s, h = height(x, z); if (h < 7 || airfieldAt(x, z) || (T0 > 0.6 && r() < 0.6)) continue; this.put(r() < 0.7 ? 0 : 1, x, h - 0.4, z, r() * TAU, 0.8 + r() * 0.75, list); }
+    const n = W > 0.2 ? 270 * W : 15;
+    for (let i = 0; i < n * k; i++) { const x = X + (r() - 0.5) * s, z = Z + (r() - 0.5) * s, h = height(x, z); if (h < 7 || airfieldAt(x, z) || (T0 > 0.6 && r() < 0.6)) continue; this.put(r() < 0.7 ? 0 : 1, x, h - 0.4, z, r() * TAU, (W > 0.2 ? 1 : 0.85) + r() * 0.75, list); }
     if (T0 < 0.2 && W < 0.1 && r() < 0.24) { const x = X + (r() - 0.5) * s, z = Z + (r() - 0.5) * s, h = height(x, z), a = r() * TAU; if (h > 8 && !airfieldAt(x, z)) { this.put(2, x, h - 0.2, z, a, 1, list); this.put(4, x + 22, height(x + 22, z + 8) - 0.2, z + 8, a + 1.57, 1.1, list); } }
     return list;
   }
@@ -71,7 +71,7 @@ export class Countryside {
       this.f.setFromProjectionMatrix(this.pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
       for (const c of this.cells.values()) {
         if (seen.has(c)) continue; this.s.center.set(c.x * s, c.y, c.z * s); if (!this.f.intersectsSphere(this.s)) continue; seen.add(c);
-        const near = this.s.center.distanceTo(cam.position) < 620; for (const [kind, m] of c.l) { const K = this.kinds[kind]; let I = near ? K.near : K.far; if (I.count >= I.instanceMatrix.count) I = K.far; if (I.count < I.instanceMatrix.count) I.instanceMatrix.array.set(m, 16 * I.count++); }
+        const near = this.s.center.distanceTo(cam.position) < 480; for (const [kind, m] of c.l) { const K = this.kinds[kind]; let I = near ? K.near : K.far; if (I.count >= I.instanceMatrix.count) I = K.far; if (I.count < I.instanceMatrix.count) I.instanceMatrix.array.set(m, 16 * I.count++); }
       }
     }
     for (const k of this.kinds) for (const I of [k.near, k.far]) { I.instanceMatrix.clearUpdateRanges(); I.instanceMatrix.addUpdateRange(0, I.count * 16); I.instanceMatrix.needsUpdate = true; }
@@ -141,10 +141,11 @@ export function buildStatic(scene, q, { makeAircraft } = {}) {
   const mm = new T.Matrix4(), qq = new T.Quaternion(), up = new T.Vector3(0, 1, 0);
   const add = (s, geo, x, z, ry = 0, y = null) => { const g = geo.clone(); g.applyMatrix4(mm.compose(new T.Vector3(x - s.x, (y ?? height(x, z)) - 0.2, z - s.z), qq.setFromAxisAngle(up, ry), new T.Vector3(1, 1, 1))); s.parts.push(g); };
   const done = (s) => { const m = new T.Mesh(T.mergeGeometries(s.parts), M.std); m.position.set(s.x, 0, s.z); m.castShadow = m.receiveShadow = true; s.g.add(m); s.parts = null; };
-  const decal = (s, geo, col, x, z, ry, y0, op = 1) => { const p = new T.Mesh(geo, new T.MeshStandardMaterial({ color: col, roughness: 1, transparent: op < 1, opacity: op, depthWrite: op === 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); p.rotation.set(-Math.PI / 2, 0, ry); p.position.set(x, height(x, z) + y0, z); p.receiveShadow = true; s.g.add(p); };
+  const gt = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), im = g.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const v = 205 + 50 * hash2(i, 3) - 60 * Math.abs(Math.sin((i % 256) * 0.2455 * 2) * 0.12) - 30 * hash2((i % 256) >> 4, i >> 12); im.data.set([v, v, v * 0.96, 255], i * 4); } g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(26, 26); t.anisotropy = 4; return t; })();
+  const decal = (s, geo, col, x, z, ry, y0, op = 1) => { const p = new T.Mesh(geo, new T.MeshStandardMaterial({ color: col, map: gt, roughness: 1, transparent: op < 1, opacity: op, depthWrite: op === 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); p.rotation.set(-Math.PI / 2, 0, ry); p.position.set(x, height(x, z) + y0, z); p.receiveShadow = true; s.g.add(p); };
   for (const a of AIRFIELDS) {
     const r = rng(a.x ^ a.z), raf = a.side === 'raf', s = site(a.x, a.z, 11000);
-    decal(s, new T.CircleGeometry(560, 48), 0x5d6f38, a.x, a.z, 0, 0.25); decal(s, new T.PlaneGeometry(90, 1040), 0x8d9a5a, a.x, a.z, 0.5, 0.4, 0.45); decal(s, new T.PlaneGeometry(90, 900), 0x8d9a5a, a.x, a.z, -0.75, 0.45, 0.4); decal(s, new T.RingGeometry(548, 564, 64), 0x77746a, a.x, a.z, 0, 0.5);
+    decal(s, new T.CircleGeometry(560, 48), 0x6d7f42, a.x, a.z, 0, 0.25); decal(s, new T.PlaneGeometry(90, 1040), 0x8d9a5a, a.x, a.z, 0.5, 0.4, 0.45); decal(s, new T.PlaneGeometry(90, 900), 0x8d9a5a, a.x, a.z, -0.75, 0.45, 0.4); decal(s, new T.RingGeometry(548, 564, 64), 0x77746a, a.x, a.z, 0, 0.5);
     for (let i = 0; i < 3; i++) add(s, MODELS.hangar(), a.x - 610, a.z - 120 + i * 95, Math.PI / 2);
     add(s, MODELS.tower(), a.x - 590, a.z + 190, Math.PI / 2);
     for (let i = 0; i < 9; i++) add(s, MODELS.hut(), a.x - 660 - (i % 3) * 26, a.z + 220 + Math.floor(i / 3) * 34, r() < 0.5 ? 0 : 0.05);

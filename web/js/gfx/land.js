@@ -136,8 +136,8 @@ vec3 a=texture2D(tW,p/61.+vec2(t*.021,t*.013)).xyz,b=texture2D(tW,p/187.-vec2(t*
 float f1=clamp(1.-D/1400.,0.,1.),f2=clamp(1.-D/6000.,.0,1.);
 vec2 n=(a.xy-.5)*f1*.95+(b.xy-.5)*(.35+.65*f2)*.85+(c.xy-.5)*.55+(e.xy-.5)*.2;vec3 N=normalize(vec3(n.x,1.25,n.y));
 float sh=(texture2D(tCover,p/${SIZE}.+.5).a*255.-128.)*4.;
-vec3 deep=cSea*cSea*1.4,shal=mix(cSea,vec3(.16,.42,.38),.5)*.62;vec3 w=mix(deep,shal,smoothstep(-420.,-10.,sh+(c.z-.5)*160.));
-w*=.8+.5*b.z*c.z*1.6;float day=1.-uNight*.85;w*=day;
+vec3 deep=cSea*cSea*2.7+vec3(.0,.006,.012),shal=mix(cSea,vec3(.16,.42,.38),.5)*.62;vec3 w=mix(deep,shal,smoothstep(-420.,-10.,sh+(c.z-.5)*160.));
+w=mix(vec3(.05,.062,.05)*(.8+.5*b.z),w,smoothstep(-9600.,-7600.,p.y));w*=.8+.5*b.z*c.z*1.6;float day=1.-uNight*.85;w*=day;
 float fr=.02+.98*pow(1.-max(dot(-V,N),0.),5.);vec3 R=reflect(V,N);R.y=abs(R.y);
 vec3 col=mix(w,skyColor(normalize(R))*.92,clamp(fr,0.,.94));
 vec3 Hv=normalize(uSun-V);float gl=pow(max(dot(N,Hv),0.),mix(90.,420.,f1));col+=uSunC*gl*mix(1.1,3.2,f1);

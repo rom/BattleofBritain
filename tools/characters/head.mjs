@@ -10,7 +10,8 @@ const lerp3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[
 const mul3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 
 export const EYE = { x: 0.325, y: 0.03, z: 0.63, r: 0.165 };
-const MOUTH = -0.6;
+const MOUTH = -0.58, GAP = 0.05; // the mouth is sculpted open and closed by a morph
+const gap = (x) => Math.sqrt(Math.max(0, 1 - Math.pow(x / 0.235, 2)));
 
 export function sculptHead(p) {
   const fem = p.female ? 1 : 0, S = p.seed * 13.7;
@@ -20,7 +21,7 @@ export function sculptHead(p) {
     d = smin(d, ellipsoid(x, y, z, 0, -0.34, 0.14, 0.6 * mix(1, p.jaw, 0.5), 0.8, 0.68), 0.34);
     // mandible and chin
     d = smin(d, capsule(x, y, z, 0.5 * p.jaw, -0.5, -0.02, 0.17, -0.98, 0.55, 0.13 - fem * 0.02, 0.15), 0.26);
-    d = smin(d, sphere(x, y, z, 0.05, -1.0, 0.62, 0.17 * mix(1, p.jaw, 0.6)), 0.2);
+    d = smin(d, sphere(x, y, z, 0.05, -1.0 + 0.05 * fem, 0.62, 0.17 * mix(1, p.jaw, 0.6)), 0.2);
     // cheekbones, brow, temples
     d = smin(d, ellipsoid(x, y, z, 0.44, -0.12, 0.5, 0.17, 0.12, 0.17), 0.22);
     d = smin(d, capsule(x, y, z, 0.12, 0.19, 0.76, 0.45, 0.21, 0.6, 0.06 + 0.035 * p.brow, 0.05), 0.16);
@@ -39,10 +40,10 @@ export function sculptHead(p) {
     d = smin(d, ellipsoid(x, y, z, 0, MOUTH, 0.56, 0.32, 0.25, 0.3), 0.15);
     const full = 1 + fem * 0.4, c = 0.1 * x * x * 4; // corners fall back
     d = smin(d, capsule(x, y, z, 0.035, MOUTH + 0.055, 0.865, 0.22, MOUTH + 0.028, 0.745, 0.042 * full, 0.018), 0.035);
-    d = smin(d, capsule(x, y, z, 0, MOUTH - 0.062, 0.85, 0.2, MOUTH + 0.008, 0.745, 0.054 * full, 0.018), 0.035);
-    d = smax(d, -ellipsoid(x, y + 0.012 * Math.cos(x * 13), z, 0, MOUTH, 0.82, 0.255, 0.011, 0.2), 0.018);
+    d = smin(d, capsule(x, y, z, 0, MOUTH - 0.066 - 2 * GAP, 0.845, 0.215, MOUTH - 0.012, 0.735, 0.054 * full, 0.018), 0.035);
+    d = smax(d, -ellipsoid(x, y, z, 0, MOUTH - GAP, 0.8, 0.232, GAP + 0.008, 0.27), 0.016);
     d += 0.02 * Math.exp(-(x * x) / 0.0025 - Math.pow((y - MOUTH - 0.17) / 0.06, 2)); // philtrum
-    d += 0.03 * Math.exp(-Math.pow((y - MOUTH + 0.18) / 0.05, 2) - (x * x) / 0.03) * ss(0.4, 0.7, z);
+    d += 0.03 * Math.exp(-Math.pow((y - MOUTH + 0.25) / 0.05, 2) - (x * x) / 0.03) * ss(0.4, 0.7, z);
     // ears
     let e = ellipsoid(x - 0.1 * z, y, z, 0.79, -0.05, -0.12, 0.06, 0.25, 0.16);
     e = smax(e, -ellipsoid(x - 0.1 * z, y, z, 0.86, -0.02, -0.08, 0.06, 0.15, 0.09), 0.04);
@@ -59,6 +60,7 @@ export function sculptHead(p) {
     d = smax(d, -Math.max(al, EYE.r - 0.035 - er, EYE.z - z), 0.012);
     // forehead and crow's feet wrinkles
     if (p.age > 0.2) d += 0.007 * p.age * Math.sin(y * 62 + noise(X * 3, y, z) * 2) * ss(0.36, 0.45, y) * ss(0.85, 0.6, y) * ss(0.4, 0.7, z);
+    if (p.head !== 'helmet') d = Math.max(d, y - 0.72); // nothing pokes through the cap
     return d + 0.012 * noise(X * 2.3 + S, y * 2.3, z * 2.3);
   };
 
@@ -81,8 +83,8 @@ export function sculptHead(p) {
     }
     // eyebrows
     const by = 0.225 + 0.03 * Math.sin(clamp((x - 0.13) / 0.36, 0, 1) * 3.1);
-    const eb = capsule(x, y, z, 0.15, by - 0.01, 0.855, 0.47, by - 0.01, 0.65, 0.03 + 0.012 * p.brow, 0.014);
-    const bf = Math.max(eb, faceF(X, y, z) - 0.028) + 0.012 * Math.sin((x * 1.4 - y) * 120);
+    const eb = Math.max(capsule(x, y, 0, 0.14, by - 0.015, 0, 0.47, by - 0.012, 0, 0.03 + 0.012 * p.brow, 0.012), 0.45 - z);
+    const bf = Math.max(eb, faceF(X, y, z) - 0.02) + 0.004 * Math.sin((x * 1.4 - y) * 120);
     d = Math.min(d, bf);
     if (p.moustache) {
       const h = p.moustache === 'handlebar';
@@ -155,7 +157,7 @@ export function sculptHead(p) {
       return Math.max(d, -(b - 0.12)) + 0.022 * noise(X * 2.6 + S, b * 3, c * 2.6);
     }, M.cloth, cloth]);
     parts.push([(X, y, z) => { // visor
-      const c = Math.cos(0.42), s = Math.sin(0.42), yy = y - 0.42, zz = z - 0.8, b = yy * c + zz * s + 0.25 * X * X, d = -yy * s + zz * c;
+      const c = Math.cos(0.42), s = Math.sin(0.42), yy = y - 0.5, zz = z - 0.8, b = yy * c + zz * s + 0.25 * X * X, d = -yy * s + zz * c;
       const o = (len(X / 0.78, (d + 0.28) / 0.72, 0) - 1) * 0.7;
       return Math.max(o, Math.abs(b) - 0.018, -(len(X / 0.84, (z + 0.1) / 1.02, 0) - 1)) - 0.008;
     }, w ? M.cloth : M.rubber, w ? cloth : 0x141416]);
@@ -186,7 +188,7 @@ export function sculptHead(p) {
       d = smin(d, ellipsoid(X, y, z, 0.02, -2.45, 0.32, 0.5, 0.62, 0.42), 0.12);
       return d + 0.018 * Math.sin((y * 1.2 + 0.5 * X * (y < -2.1 ? 2.4 : 0.6)) * 21 + 3 * noise(X * 1.6, y * 2, z * 2)) + 0.03 * noise(X * 2.4, y * 3, z * 2.4);
     }
-    const col = Math.max(Math.abs((len(x / 0.6, (z + 0.24) / 0.62, 0) - 1) * 0.6) - 0.04, Math.abs(y + 1.72 + 0.2 * z) - 0.24);
+    const col = Math.max(Math.abs((len(x / 0.56, (z + 0.24) / 0.6, 0) - 1) * 0.58) - 0.04, Math.abs(y + 1.72 + 0.2 * z) - 0.24);
     return Math.min(col, ellipsoid(x, y, z, 0, -2.55, 0.12, 0.5, 0.7, 0.42));
   }, p.scarf ? M.knit : M.cloth, p.scarf ?? (lw ? 0xe7e5de : 0xb9c7d6)]);
   if (T0 === 'irvin' || T0 === 'lwjacket' || T0 === 'lwsuit') {
@@ -252,6 +254,9 @@ export function sculptHead(p) {
     if (p.ribbons) for (let i = 0; i < 4; i++) parts.push([(X, y, z) => Math.max(Math.abs(bodyBase(X, y, z) - 0.1) - 0.035, Math.abs(X - 0.77 - i * 0.14) - 0.066, Math.abs(y + 3.5) - 0.06), M.knit, [0x6b2f7a, 0xd8d3c4, 0x2b4f8f, 0xa9322b][i]]);
   }
 
+  parts.push([(X, y, z) => { // upper teeth
+    const x = Math.abs(X); return Math.max(Math.abs(z - 0.755 + 1.5 * x * x) - 0.03, Math.abs(y - MOUTH - 0.01) - 0.045 - 0.004 * Math.cos(x * 90), x - 0.17) - 0.006;
+  }, M.mouth, 0xe9e2d2]);
   const inFace = (y) => y > -2.1;
   // --- combined field; m receives the material when asked for ---
   const pick = (X, y, z) => {
@@ -263,17 +268,26 @@ export function sculptHead(p) {
   const f = (X, y, z) => pick(X, y, z)[0];
 
   const skin = rgb(p.skin), hair = rgb(p.hair);
+  // colours of neighbouring materials run into each other over a few
+  // millimetres, so borders are clean at any mesh resolution
+  const SOFT = 0.034;
   const shade = (X, y, z, ao) => {
-    const k = pick(X, y, z)[1], x = Math.abs(X);
+    const ds = []; if (inFace(y)) ds.push([faceF(X, y, z), -1]); if (y > -1.3 && y < 1.4) ds.push([hairF(X, y, z), -2]); parts.forEach((q, i) => ds.push([q[0](X, y, z), i]));
+    ds.sort((a, b) => a[0] - b[0]); const [c0, m] = paint(ds[0][1], X, y, z, ao), c = [0, 0, 0]; let w = 0, r = 0, me = 0;
+    for (const [d, k] of ds) { const t = 1 - (d - ds[0][0]) / (y < -1.6 ? 0.055 : SOFT); if (t <= 0) break; const q = k === ds[0][1] ? [c0, m] : paint(k, X, y, z, ao), g = t * t; w += g; r += g * SURF[q[1]][0]; me += g * SURF[q[1]][1]; for (let i = 0; i < 3; i++) c[i] += g * q[0][i]; }
+    return [c.map((v) => v / w), m, r / w, me / w];
+  };
+  const paint = (k, X, y, z, ao) => {
+    const x = Math.abs(X);
     if (k === -1) {
       let c = skin;
-      const lip = Math.max(0, 1 - Math.abs(len((x) / 0.235, (y - MOUTH + 0.004) / (0.092 + fem * 0.025), 0)) * 1) * ss(0.7, 0.74, z);
+      const lip = Math.max(0, 1 - Math.abs(len((x) / 0.235, (y - MOUTH + GAP) / (0.135 + fem * 0.025), 0)) * 1) * ss(0.7, 0.74, z);
       const warm = 0.55 * Math.exp(-(Math.pow((x - 0.42) / 0.2, 2) + Math.pow((y + 0.24) / 0.2, 2))) * ss(0.2, 0.5, z) + 0.5 * Math.exp(-(x * x / 0.02 + Math.pow((y + 0.28) / 0.13, 2))) * ss(0.8, 0.95, z) + 0.5 * ss(0.72, 0.8, x);
-      c = lerp3(c, [0.8, 0.36, 0.27], warm * 0.42);
-      c = lerp3(c, [0.42, 0.25, 0.22], 0.34 * Math.exp(-(Math.pow((x - EYE.x) / 0.19, 2) + Math.pow((y - EYE.y + 0.03) / 0.12, 2))) * ss(0.5, 0.7, z)); // tired eyes
+      c = lerp3(c, [0.8, 0.36, 0.27], warm * (fem ? 0.3 : 0.24));
+      c = lerp3(c, [0.5, 0.3, 0.26], (fem ? 0.14 : 0.24) * Math.exp(-(Math.pow((x - EYE.x) / 0.19, 2) + Math.pow((y - EYE.y + 0.03) / 0.12, 2))) * ss(0.5, 0.7, z)); // tired eyes
       if (p.stubble || !fem) c = lerp3(c, mix3(hair, [0.3, 0.3, 0.34]), (p.stubble ?? 0.22) * 0.42 * ss(-0.36, -0.62, y - 0.25 * (x - 0.3)) * ss(-1.45, -1.05, y) * (1 - Math.min(1, lip * 6)) * (0.8 + 0.5 * noise(X * 30, y * 30, z * 30)));
       c = lerp3(c, p.lips ? rgb(p.lips) : [0.66, 0.32, 0.29], Math.min(1, lip * 3.2) * (p.lips ? 0.95 : 0.62));
-      if (z > 0.72 && x < 0.24 && Math.abs(y - MOUTH + 0.012 * Math.cos(x * 13)) < 0.012 && ao < 0.6) c = [0.1, 0.02, 0.02];
+      const cav = ellipsoid(x, y, z, 0, MOUTH - GAP, 0.8, 0.232, GAP + 0.008, 0.27); c = lerp3(c, [0.13, 0.03, 0.03], ss(0.03, 0.008, cav) * ss(0.86, 0.78, z + 1.3 * x * x));
       if (fem) c = lerp3(c, [0.06, 0.03, 0.03], ss(0.022, 0.006, Math.abs(len((x - EYE.x) / 0.165, (y - EYE.y - 0.005) / 0.078, 0) - 1) * 0.1) * ss(-0.01, 0.03, y - EYE.y) * ss(0.7, 0.76, z));
       if (p.scar) c = lerp3(c, [0.93, 0.66, 0.58], 0.8 * ss(0.03, 0.008, capsule(X, y, z, 0.4, 0.14, 0.66, 0.52, -0.42, 0.52, 0)));
       c = mul3(c, 0.95 + 0.1 * noise(X * 9, y * 9, z * 9) + 0.05 * noise(X * 25, y * 25, z * 25));
@@ -289,12 +303,13 @@ export function sculptHead(p) {
   };
   // jaw (opens the mouth), brow (raises), weights 0..1
   const morph = (X, y, z) => {
-    const x = Math.abs(X), k = pick(X, y, z)[1], line = MOUTH - 0.012 * Math.cos(x * 13);
+    const x = Math.abs(X), k = pick(X, y, z)[1], mid = MOUTH - GAP;
     const near = ss(0.75, 0.35, x) * ss(-0.05, 0.45, z) * ss(-1.45, -1.05, y);
     const strap = k >= 0 ? 0.5 : 1;
-    const jaw = z > 0.5 && x < 0.27 ? (y < line ? 1 : 0) * near : ss(line + 0.12, line - 0.14, y) * near;
+    const jaw = ss(MOUTH - 0.12, MOUTH - 0.42, y) * near;
+    const lip = k === -1 && z > 0.45 ? gap(x) * ss(mid + 0.012, mid - 0.012, y) * ss(MOUTH - 0.48, MOUTH - 0.17, y) : 0;
     const brow = Math.exp(-(Math.pow((x - 0.32) / 0.22, 2) + Math.pow((y - 0.24) / 0.12, 2))) * ss(0.45, 0.65, z);
-    return k === -1 || k === -2 || strap === 0.5 && y < -0.7 && y > -1.3 ? [jaw * strap, k < 0 ? brow : 0] : [0, 0];
+    return k === -1 || k === -2 || strap === 0.5 && y < -0.7 && y > -1.3 ? [jaw * strap, k < 0 ? brow : 0, lip] : [0, 0, 0];
   };
   return { f, shade, morph };
 }
