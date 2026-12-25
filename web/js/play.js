@@ -20,7 +20,7 @@ export class Play {
     const so = { mission: o.mission, difficulty: o.difficulty, seed: o.seed ?? (Math.random() * 1e9) | 0, players: o.players, endless: o.endless, wing: o.wing }; this.me = o.me || 0;
     if (o.net && !o.net.isHost) { this.guest = new Guest(so, this.me); this.sim = this.guest.sim; } else this.sim = new Sim(so);
     this.who = o.local === 2 ? [0, 1] : [this.me]; this.demo = !!o.demo; if (o.demo) this.sim.god = false;
-    const S = app.stage; app.cinema.clear(); app.cinema.kind = ''; S.view = settings.view; S.look = [0, 0]; S.noShake = !settings.shake; S.load(this.sim); app.hud.reset(this.sim); this.setView();
+    const S = app.stage; app.cinema.clear(); app.cinema.kind = ''; S.view = settings.view; S.look = [0, 0]; S.noShake = !settings.shake; S.load(this.sim); app.hud.reset(this.sim); this.setView(); app.engine.final.uniforms.expo.value = S.sky.p.expo * (this.sim.kind === 'bomb' && ['dusk', 'night'].includes(o.mission.sky) ? 1.55 : 1);
     app.input.begin(o.demo ? 'menu' : this.sim.kind, o.local === 2); if (o.demo) app.input.mode = 'menu'; app.touch.show(this.sim.kind, !o.demo && app.useTouch()); app.input.touch = app.touch; this.music();
     if (!o.demo) app.hud.banner(o.title || t(`missions.${o.mission.id}.0`), o.endless ? t('kinds.' + this.sim.kind) : t(`missions.${o.mission.id}.2`), 3.6); this.sayLater = setTimeout(() => this.say('start', 2), 1500);
   }
@@ -95,5 +95,5 @@ export class Play {
   }
   pause(on) { this.paused = on; const { input, touch, sound } = this.app; input.mode = on ? 'menu' : 'play'; input.release(); if (on) { input.unlock(); sound.engine(false); } touch.show(this.sim.kind, !on && !this.demo && this.app.useTouch()); sound.duck = on ? 0.35 : 1; sound.apply(); }
   finish() { if (this.over) return; this.over = true; if (this.o.net?.isHost) this.o.net.send(pack(this.sim, this.out)); this.o.onEnd(this.sim); }
-  dispose() { this.over = true; clearTimeout(this.sayLater); const { app } = this; app.sound.engine(false); app.sound.hush(); app.input.unlock(); app.input.mode = 'menu'; app.input.kind = 'menu'; app.touch.show('', false); app.hud.clear(); app.hud.msg = null; app.stage.look = [0, 0]; app.stage.clear(); app.sound.duck = 1; app.sound.apply(); const F = app.engine.final.uniforms; F.hurt.value = F.warp.value = 0; }
+  dispose() { this.over = true; clearTimeout(this.sayLater); const { app } = this; app.sound.engine(false); app.sound.hush(); app.input.unlock(); app.input.mode = 'menu'; app.input.kind = 'menu'; app.touch.show('', false); app.hud.clear(); app.hud.msg = null; app.stage.look = [0, 0]; app.stage.clear(); app.engine.final.uniforms.expo.value = app.stage.sky.p.expo; app.sound.duck = 1; app.sound.apply(); const F = app.engine.final.uniforms; F.hurt.value = F.warp.value = 0; }
 }
