@@ -1,0 +1,145 @@
+# SELinux policy module for Battle of Britain (battleofbritain), the air combat game server.
+#
+# Build:    deploy/selinux/build.sh            (needs selinux-policy-devel)
+# Install:  sudo deploy/selinux/build.sh --install [PORT ...]
+# Verify:   ps -eZ | grep battleofbritain_t
+#
+# The domain battleofbritain_t may:
+#   * bind TCP ports labelled battleofbritain_port_t (1940 by default, added with
+#     semanage by build.sh) and http_port_t (80, 443, ...);
+#   * read its configuration (battleofbritain_etc_t) and TLS files (battleofbritain_cert_t);
+#   * manage its state (battleofbritain_var_lib_t) and read the ACME webroot
+#     (battleofbritain_acme_t, written by certbot, read-only for the game);
+#   * drop privileges when started as root (setuid/setgid/setpcap).
+# It may NOT connect anywhere (no name_connect at all), execute any other
+# file, ptrace, load modules or read anything else on the system.
+policy_module(battleofbritain, 1.0.0)
+
+########################################
+# Declarations
+########################################
+
+type battleofbritain_t;
+type battleofbritain_exec_t;
+init_daemon_domain(battleofbritain_t, battleofbritain_exec_t)
+
+# /etc/battleofbritain: config.json (read only)
+type battleofbritain_etc_t;
+files_config_file(battleofbritain_etc_t)
+
+# /etc/battleofbritain/tls: certificate chain and private key (read only). A private
+# type so that no other confined service can read the key.
+type battleofbritain_cert_t;
+files_type(battleofbritain_cert_t)
+
+# /var/lib/battleofbritain: scores.json, secret.key
+type battleofbritain_var_lib_t;
+files_type(battleofbritain_var_lib_t)
+
+# /var/lib/battleofbritain/acme: HTTP-01 challenge files written by certbot (as root)
+# and served by the redirect listener. Read only for battleofbritain_t.
+type battleofbritain_acme_t;
+files_type(battleofbritain_acme_t)
+
+# The game port(s). build.sh labels them:
+#   semanage port -a -t battleofbritain_port_t -p tcp 1940
+type battleofbritain_port_t;
+corenet_port(battleofbritain_port_t)
+
+# the unit files
+type battleofbritain_unit_file_t;
+systemd_unit_file(battleofbritain_unit_file_t)
+
+########################################
+# Entering the domain
+########################################
+
+# The unit runs with NoNewPrivileges=yes; systemd sets no_new_privs before
+# exec, so the init_t -> battleofbritain_t transition must be allowed explicitly
+# (recent policies do this in init_daemon_domain already; harmless twice).
+gen_require(`
+	type init_t;
+')
+allow init_t battleofbritain_t:process2 { nnp_transition nosuid_transition };
+
+########################################
+# Process
+########################################
+
+# setrlimit: own rlimits. setcap/getcap: capability drop. No execmem,
+# no execstack, no ptrace, no setexec/setfscreate.
+allow battleofbritain_t self:process { signal_perms setrlimit setcap getcap getsched };
+
+# Only used when the binary is started as root outside systemd:
+#   setuid/setgid  switch to user battleofbritain (sandbox.user/group)
+#   setpcap        drop the bounding set (PR_CAPBSET_DROP)
+#   net_bind_service  bind 80/443 before dropping it
+# Under the shipped systemd unit the process has no capabilities at all.
+allow battleofbritain_t self:capability { net_bind_service setpcap setuid setgid };
+# Go probes these on start-up; never grant them.
+dontaudit battleofbritain_t self:capability { dac_override dac_read_search sys_admin sys_resource };
+
+########################################
+# Network: listen only, never connect
+########################################
+
+allow battleofbritain_t self:tcp_socket create_stream_socket_perms;
+allow battleofbritain_t self:unix_dgram_socket create_socket_perms;
+corenet_tcp_bind_generic_node(battleofbritain_t)
+allow battleofbritain_t battleofbritain_port_t:tcp_socket name_bind;
+# 80 (tls.redirectPort) and 443
+corenet_tcp_bind_http_port(battleofbritain_t)
+corenet_sendrecv_all_client_packets(battleofbritain_t)
+# Deliberately absent: any name_connect permission. A compromised game server
+# cannot reach other hosts or local services (databases, metadata endpoints).
+
+########################################
+# Files
+########################################
+
+# own binary (re-reading /proc/self/exe is enough; no execute_no_trans)
+allow battleofbritain_t battleofbritain_exec_t:file { getattr map read open };
+
+read_files_pattern(battleofbritain_t, battleofbritain_etc_t, battleofbritain_etc_t)
+list_dirs_pattern(battleofbritain_t, battleofbritain_etc_t, battleofbritain_etc_t)
+
+read_files_pattern(battleofbritain_t, battleofbritain_cert_t, battleofbritain_cert_t)
+read_lnk_files_pattern(battleofbritain_t, battleofbritain_cert_t, battleofbritain_cert_t)
+list_dirs_pattern(battleofbritain_t, battleofbritain_cert_t, battleofbritain_cert_t)
+
+manage_files_pattern(battleofbritain_t, battleofbritain_var_lib_t, battleofbritain_var_lib_t)
+manage_dirs_pattern(battleofbritain_t, battleofbritain_var_lib_t, battleofbritain_var_lib_t)
+files_var_lib_filetrans(battleofbritain_t, battleofbritain_var_lib_t, { dir file })
+files_search_var_lib(battleofbritain_t)
+
+read_files_pattern(battleofbritain_t, battleofbritain_acme_t, battleofbritain_acme_t)
+list_dirs_pattern(battleofbritain_t, battleofbritain_acme_t, battleofbritain_acme_t)
+
+# basic runtime needs of a static Go binary
+kernel_read_system_state(battleofbritain_t)
+kernel_read_kernel_sysctls(battleofbritain_t)
+kernel_read_net_sysctls(battleofbritain_t)
+dev_read_sysfs(battleofbritain_t)
+dev_read_urand(battleofbritain_t)
+dev_read_rand(battleofbritain_t)
+dev_rw_null(battleofbritain_t)
+files_read_etc_files(battleofbritain_t)
+files_search_etc(battleofbritain_t)
+miscfiles_read_localization(battleofbritain_t)
+fs_getattr_all_fs(battleofbritain_t)
+logging_send_syslog_msg(battleofbritain_t)
+# user/group lookup for sandbox.user when started as root
+auth_read_passwd(battleofbritain_t)
+
+# When tls.cert/tls.key point straight at /etc/letsencrypt/live (instead of
+# the copies in /etc/battleofbritain/tls made by the deploy hook).
+optional_policy(`
+	miscfiles_read_generic_certs(battleofbritain_t)
+')
+
+########################################
+# Guarantees
+########################################
+
+neverallow battleofbritain_t { battleofbritain_etc_t battleofbritain_cert_t battleofbritain_acme_t }:file { write append create unlink };
+neverallow battleofbritain_t battleofbritain_exec_t:file { write append execute_no_trans };

@@ -1,0 +1,12 @@
+/usr/local/bin/battleofbritain			--	gen_context(system_u:object_r:battleofbritain_exec_t,s0)
+
+/etc/battleofbritain(/.*)?				gen_context(system_u:object_r:battleofbritain_etc_t,s0)
+/etc/battleofbritain/tls(/.*)?				gen_context(system_u:object_r:battleofbritain_cert_t,s0)
+
+/var/lib/battleofbritain(/.*)?				gen_context(system_u:object_r:battleofbritain_var_lib_t,s0)
+/var/lib/battleofbritain/acme(/.*)?			gen_context(system_u:object_r:battleofbritain_acme_t,s0)
+
+/etc/systemd/system/battleofbritain\.service	--	gen_context(system_u:object_r:battleofbritain_unit_file_t,s0)
+/etc/systemd/system/battleofbritain-certs-reload\..*	--	gen_context(system_u:object_r:battleofbritain_unit_file_t,s0)
+/usr/lib/systemd/system/battleofbritain\.service	--	gen_context(system_u:object_r:battleofbritain_unit_file_t,s0)
+/usr/lib/systemd/system/battleofbritain-certs-reload\..*	--	gen_context(system_u:object_r:battleofbritain_unit_file_t,s0)
