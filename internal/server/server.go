@@ -402,6 +402,9 @@ func (s *Server) static() http.Handler {
 		if strings.HasSuffix(name, ".webmanifest") {
 			h.Set("Content-Type", "application/manifest+json")
 		}
+		if path.Ext(name) == ".mp3" { // not in Go's own list of types
+			h.Set("Content-Type", "audio/mpeg")
+		}
 		if compressible(name) && st.Size() >= 1024 {
 			h.Add("Vary", "Accept-Encoding")
 			if acceptsGzip(r) {

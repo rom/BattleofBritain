@@ -16,8 +16,8 @@ export const KEYS = () => ({
 });
 
 export const DEFAULTS = () => ({
-  lang: '', theme: '', graphics: '', difficulty: '', music: 0.6, sound: 0.8, radio: true, films: true, shake: true, flashes: true, view: 'chase', invert: false,
-  mouse: false, sensitivity: 1, vibrate: true, touch: '', touchSize: 1, touchLeft: false, hud: 1, subtitles: true, name: '', name2: '', accent: '', keys: KEYS(), autoLevel: '',
+  lang: '', theme: '', graphics: '', difficulty: '', music: 0.6, sound: 0.8, voice: 0.9, radio: true, banter: true, films: true, shake: true, flashes: true, view: 'chase', invert: false,
+  mouse: false, sensitivity: 1, vibrate: true, touch: '', touchSize: 1, touchLeft: false, hud: 1, panel: 1, subtitles: true, name: '', name2: '', accent: '', keys: KEYS(), autoLevel: '',
 });
 
 const read = (k) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } };

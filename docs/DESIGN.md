@@ -9,7 +9,7 @@ browser                                         server (one static Go binary)
 │ play.js           one flight             │    │ internal/config   options      │
 │   sim/   rules, AI, map (no DOM, no GPU) │    │ internal/server   HTTP, API,   │
 │   gfx/   three.js pictures of the sim    │◄──►│                   tokens, co-op│
-│   audio/ synthesised effects and music   │    │ internal/scores   top lists    │
+│   audio/ effects, music, recorded speech │    │ internal/scores   top lists    │
 │   net.js co-op host and guest            │    │ internal/sandbox  confinement  │
 └──────────────────────────────────────────┘    │ web/              embedded     │
                                                 └────────────────────────────────┘
@@ -29,7 +29,8 @@ three.js is the only library and is vendored in `web/js/vendor`.
   and `bomb` share aircraft, bullets, damage and score. The railed kinds only
   move the area of play along a path.
 - **Made in code.** Aircraft, landscape, characters, effects and music are
-  generated. The only images are portraits rendered from the same characters.
+  generated. The only images are portraits rendered from the same characters, and
+  the only sound files are the voices.
 - **Everything works offline from others.** No CDN, no trackers, no accounts.
 
 ## The client
@@ -79,6 +80,32 @@ always meets the ground.
 
 Effects are synthesised with Web Audio. The music is composed from a style, key
 and seed per mission, so each has its own piece; it ducks under heavy sounds.
+
+Speech is recorded: about 300 short MP3 files (24 kHz mono) in
+`web/assets/voice/<speaker>/`. `data/voice.js` says who speaks each line of
+`radio.*`; an inner list is an exchange between two people. `play.js` picks a
+line when something happens (order, formation, wave, hit, engine too hot, quiet
+moment), and `audio/voice.js` plays it: a narrow, overdriven band with squelch and
+hiss for the radio, a wider band inside the aircraft, and a room for briefings.
+Engine, guns and music are turned down meanwhile, and the lips follow the level.
+The files a flight can need are fetched when it starts. If one is missing, a
+synthesised babble stands in and the subtitle is shown all the same.
+
+#### Making the voices
+
+The voices are machine-generated and copy no real person. The British ones are
+made with Kokoro (Apache 2.0), the German ones and the Polish sergeant with
+Supertonic 3 (OpenRAIL-M, which claims no rights in the output and asks that it is
+said to be machine-generated). Neither model is part of the game.
+
+1. Change the text: `web/js/lang/en.js` for the RAF, `tools/voices/german.json`
+   for the Luftwaffe, plus the subtitles in both languages.
+2. `node tools/voices/script.mjs > script.json` lists everything that is spoken.
+3. `tools/voices/make.py` speaks it, lets a speech recogniser check every line,
+   and writes the files. See the top of the script.
+
+`test/voice.test.mjs` fails when a line has no recording or its words have changed
+since it was recorded (`tools/voices/recorded.json`).
 
 ## The server
 

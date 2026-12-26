@@ -1,0 +1,264 @@
+{
+ "radio": {
+  "start": [
+   "Horrido! Viel Glück.",
+   "Aufschließen, Augen auf. Los geht's.",
+   "An alle: Kurs halten, dicht zusammenbleiben."
+  ],
+  "wave": [
+   "Achtung, Indianer voraus!",
+   "Jäger von oben!",
+   "Es kommen noch mehr.",
+   "Achtung, Spitfire! Von rechts!"
+  ],
+  "gwave": [
+   "Jäger von hinten, sechs Uhr!",
+   "Da kommen sie. Ruhig zielen, kurze Feuerstöße!",
+   "Noch eine Gruppe, von oben!"
+  ],
+  "down": [
+   "Horrido! Treffer!",
+   "Er stürzt ab!",
+   "Gut geschossen!",
+   "Abschuss! Ich habe es gesehen.",
+   "Der kommt nicht wieder."
+  ],
+  "hurt": [
+   "Du verlierst Kühlmittel!",
+   "Hinter dir! Nach links weg!",
+   "Ich bin getroffen! Sie fliegt noch."
+  ],
+  "lost": [
+   "Er ist ausgestiegen. Der Fallschirm ist offen.",
+   "Raus! Spring!"
+  ],
+  "ally": [
+   "Einer der Bomber ist getroffen!",
+   "Wir verlieren sie!"
+  ],
+  "boss": [
+   "Das ist er. Sei vorsichtig.",
+   "Alle Augen auf den da!"
+  ],
+  "bossdown": [
+   "Er gibt auf! Gut gemacht!",
+   "Geschafft! Lasst ihn ziehen."
+  ],
+  "special": [
+   "Der ganze Schwarm: jetzt!",
+   "Pauke, Pauke! Alle zusammen!"
+  ],
+  "cover": [
+   [
+    "Gib mir Deckung!",
+    "Viktor. Ich bin hinter dir."
+   ],
+   [
+    "Bleib bei mir und pass auf.",
+    "Ich sehe alles. Flieg!"
+   ]
+  ],
+  "attack": [
+   [
+    "An alle: freie Jagd!",
+    "Viktor. Ich greife an!"
+   ],
+   [
+    "Pauke, Pauke! Angriff!",
+    "Horrido!"
+   ]
+  ],
+  "form": [
+   [
+    "Sammeln! Alle zu mir.",
+    "Viktor. Wir schließen auf."
+   ],
+   [
+    "Zurück in die Formation!",
+    "Verstanden. Bin an deiner Seite."
+   ]
+  ],
+  "finger": [
+   "Schwarm bilden! Weit auseinander."
+  ],
+  "vic": [
+   "Kette bilden! Eng zusammen."
+  ],
+  "astern": [
+   "Reihe bilden, hintereinander!"
+  ],
+  "abreast": [
+   "Linie bilden, nebeneinander!"
+  ],
+  "flak": [
+   "Flak! Kurs wechseln!",
+   "Die schießen heute gut. Leider."
+  ],
+  "heat": [
+   "Der Motor wird zu heiß. Gas weg!",
+   "Na komm, kühl dich ab. Bitte."
+  ],
+  "bombs": [
+   "Bomben sind raus!",
+   "Bomben fallen!"
+  ],
+  "hit": [
+   "Volltreffer!",
+   "Treffer im Ziel!"
+  ],
+  "solo": [
+   "Ruhig. Ganz ruhig. Noch warten.",
+   "Na los, altes Mädchen. Halt durch.",
+   "Der Sprit reicht nicht ewig.",
+   "Wo seid ihr? Ich weiß, dass ihr da seid.",
+   "So viel Wasser. Und so kalt."
+  ],
+  "chat": [
+   [
+    "Wie steht es mit dem Sprit?",
+    "Es reicht. Wenn wir jetzt nicht trödeln."
+   ],
+   [
+    "Siehst du die Küste? Schön ist sie ja.",
+    "Ich möchte sie einmal als Tourist sehen."
+   ],
+   [
+    "Meine Mutter glaubt, ich bin Koch bei der Post.",
+    "Dann koch mir heute Abend etwas."
+   ],
+   [
+    "Alles ruhig bei dir?",
+    "Zu ruhig. Das gefällt mir nicht."
+   ],
+   [
+    "Funkdisziplin, meine Herren!",
+    "Viktor, Viktor."
+   ]
+  ],
+  "crew": [
+   [
+    "Wie sieht es hinten aus?",
+    "Alles klar. Nur Wolken."
+   ],
+   [
+    "Der linke Motor klingt komisch.",
+    "Der klingt immer so.",
+    "Das beruhigt mich gar nicht."
+   ],
+   [
+    "Hat jemand noch Kaffee?",
+    "Eingefroren."
+   ],
+   [
+    "Kurs null zwei null. Gleich sind wir da.",
+    "Verstanden. Ich bleibe drauf."
+   ],
+   [
+    "Alle Mann melden!",
+    "Hier vorne alles in Ordnung."
+   ],
+   [
+    "Wenn wir zu Hause sind, schlafe ich drei Tage.",
+    "Und wer zählt dann die Löcher?"
+   ]
+  ],
+  "home": [
+   "Auftrag erfüllt. Wir fliegen nach Hause.",
+   "Gut gemacht. Alle Mann zurück zur Basis."
+  ],
+  "fail": [
+   "Abbrechen! Alle nach Hause."
+  ]
+ },
+ "missions": {
+  "e1": [
+   "Dein erster Begleitschutz. Fünf Dornier sollen den Geleitzug vor Dover angreifen. Der Gegner wird auf sie losgehen, nicht auf dich. Lass dich nicht weglocken. Bring mindestens zwei nach Hause.",
+   "Im Bereitschaftsraum reden alle durcheinander. Das ist ein gutes Geräusch."
+  ],
+  "e2": [
+   "Du nimmst heute den schweren Jäger. Schiffe vor Folkestone, mit Begleitung. Bomben auf die Schiffe, Kanonen auf alles andere.",
+   "Ein sauberer Angriff. Man hat gesehen, wie die Besatzungen in die Boote stiegen."
+  ],
+  "e3": [
+   "Die Stukas sind das Langsamste über dem Kanal, und jeder weiß es. Ich habe Franz versprochen, dass seine Besatzung zum Abendessen zurück ist. Hilf mir, mein Wort zu halten.",
+   "Franz hat drei Portionen gegessen. Ich habe mitgezählt."
+  ],
+  "e4": [
+   "Wir wissen nicht genau, was die Masten tun. Wir wissen nur, dass der Gegner immer schon auf uns wartet. Also: tief über das Wasser, über die Klippe, und drauf.",
+   "Heute Abend senden sie wieder, fürchte ich. Sie sind schnell beim Reparieren."
+  ],
+  "e5": [
+   "Die Hälfte der Verbände wurde wegen des Wetters zurückgerufen. Uns hat natürlich niemand etwas gesagt. Und der, den sie Bulldogge nennen, soll da oben sein. Der weiß nicht, wie man aufgibt.",
+   "Er ist rausgekommen. Ich habe den Fallschirm gesehen. Ehrlich gesagt, ich bin froh."
+  ],
+  "e6": [
+   "Du sitzt heute hinten, am Maschinengewehr. Wenn die Spitfire kommen, fliegen wir im Kreis und decken uns gegenseitig. Kurze Feuerstöße. Lass den Lauf abkühlen.",
+   "Ich habe die Löcher im Leitwerk gezählt und bei sechzig aufgehört. Es hält. Du hast gehalten."
+  ],
+  "e7": [
+   "Heinkel nach Kenley. Euch wird alles begegnen, was fliegen kann. Bleibt dicht dran, auch wenn es sich falsch anfühlt. Drei von ihnen müssen durchkommen.",
+   "Wir haben heute zu viele verloren. Nicht deinetwegen. Schreib deinen Eltern."
+  ],
+  "e8": [
+   "Jäger am Boden sind leichter als Jäger in der Luft. Die Bahnlinie entlang, über die Hecke, über den Flugplatz, und wieder raus. Kein zweiter Versuch.",
+   "Mir zittern immer noch die Knie. Sag es den anderen nicht."
+  ],
+  "e9": [
+   "Das Ziel sind die Docks von London. Wenn die rote Lampe angeht, hast du noch zehn Minuten über der Stadt, nicht mehr. Dann drehst du um, was auch geschieht.",
+   "Den Feuerschein konnte man von der französischen Küste aus sehen. Im Bereitschaftsraum hat niemand gesungen."
+  ],
+  "e10": [
+   "Man hat uns gesagt, sie hätten nur noch fünfzig Spitfire. Ich habe heute Morgen schon mehr gezählt. Und der mit dem roten Schal ist da oben. Pass auf dich auf, mein Freund.",
+   "Er hat gewinkt. Kannst du dir das vorstellen? Er hat gewinkt und ist nach Hause geflogen."
+  ],
+  "b1": [
+   "Dein erster Flug als Bombenschütze? Leg dich flach hin, schau durch das Visier und vergiss die Flak. Wirf etwas früher, als du denkst. Ich bringe dich nach Hause.",
+   "Alle zurück, alle heil. Mehr will ich gar nicht ins Flugbuch schreiben."
+  ],
+  "b2": [
+   "Die Hurricanes kommen von hinten und aus der Sonne. Du sitzt mit dem Rücken zu uns und siehst alles zuerst. Keine Heldentaten. Kurze Feuerstöße, und melde dich.",
+   "Du hast gute Augen. Beim nächsten Flug schlafe ich besser."
+  ],
+  "b3": [
+   "Die Sturzkampfbomber verfehlen die Masten, die sind nichts als Luft und Stahl. Auf die Baracken darunter kommt es an. Setz deine Bomben in die Mitte.",
+   "Treffer bestätigt. Ob es hilft, ist eine andere Frage."
+  ],
+  "b4": [
+   "Wolkenuntergrenze dreihundert Meter, und wir sollen darunter durch. Jäger am Boden, Hallen, Treibstoff. Bleib in Bewegung, sie haben Flak.",
+   "In der Motorhaube steckt ein Ast. Ein Eichenast. Den behalte ich."
+  ],
+  "b5": [
+   "Im Kanal wurde ein Kreuzer gesichtet, mit zwei Zerstörern. Er hat mehr Geschütze als eine ganze Stadt. Komm von der Seite, und flieg niemals geradeaus.",
+   "Er liegt still, und die Zerstörer nehmen die Besatzung auf. Wir lassen sie."
+  ],
+  "b6": [
+   "Dicht aufschließen! Eine Lücke in der Formation ist eine offene Tür. Heute kommen sie paarweise, und sie haben dazugelernt. Achte auf die Seiten, nicht nur nach hinten.",
+   "Vier Maschinen raus und vier Maschinen zurück. Kaffee. Echter Kaffee, von Lindner."
+  ],
+  "b7": [
+   "Wir folgen der Eisenbahn in Baumhöhe. Das ist mutig oder dumm, ich habe mich noch nicht entschieden. Es gibt Seile und Ballons, also schau nach vorn und nicht zu mir.",
+   "Eine Wäscheleine im Spornrad. Zwei Hemden und eine Hose."
+  ],
+  "b8": [
+   "Nachtflug, nur der Fluss glänzt. Die Öltanks an der Mündung sind das Ziel, nicht die Stadt. Wenn du nicht sicher bist, wirf nicht. Das ist ein Befehl, und er kommt von mir.",
+   "Wir haben getroffen, worauf wir gezielt haben. Andere haben sich heute Nacht verflogen. Das wird Folgen haben."
+  ],
+  "b9": [
+   "Das Ziel sind die Docks. Die ganze Luftflotte ist unterwegs. Ich werde keine Rede halten. Ziel sorgfältig: hinter den Lagerhäusern wohnen Menschen.",
+   "Niemand spricht. Wir konnten die Instrumente im Licht der Brände ablesen."
+  ],
+  "b10": [
+   "Wir sind über dem Ziel, und alle Jäger Englands sitzen uns im Nacken. Ich habe eine Frau und zwei Mädchen. Jeder in dieser Maschine hat jemanden. Bring uns nach Hause.",
+   "Kreidefelsen, Meer, Sand. Land. Alle, alle zu Hause. Ich werde nicht weinen. Doch, ich weine."
+  ],
+  "quick": [
+   "Dieser Einsatz hat kein Ende. Halte durch, so lange du kannst.",
+   "Gut geflogen."
+  ]
+ },
+ "why": {
+  "down": "Du hast keine Flugzeuge mehr.",
+  "protect": "Zu viele von denen, die du schützen solltest, sind verloren.",
+  "targets": "Es wurden zu wenige Ziele getroffen."
+ }
+}

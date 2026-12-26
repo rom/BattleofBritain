@@ -1,25 +1,29 @@
 // Sound effects, synthesised with WebAudio: engines, guns, explosions, flak,
-// bells, sirens and radio chatter. No sample files.
+// bells and sirens. Speech is recorded (voice.js); the babble here only stands in
+// for a recording that could not be loaded.
 import { clamp } from '../util.js';
 import { settings } from '../settings.js';
+import { Voice } from './voice.js';
 
 const R = Math.random;
 // balance of the effects against music and engine
 const GAIN = { click: 2.2, key: 2.2, move: 2, back: 1.8, mg: 2.1, cannon: 1.8, hit: 2.2, hurt: 1.8, flak: 1.6, aa: 1.5, splash: 1.7, trick: 1.6, warn: 1.4, wave: 2, boom: 0.95, stuka: 1.6 };
 
 export class Sound {
-  constructor() { this.ctx = null; this.loops = {}; this.last = {}; this.live = 0; }
+  constructor() { this.ctx = null; this.loops = {}; this.last = {}; this.live = 0; this.voice = new Voice(this); this.under = 1; }
   /** Must be called from a click or key press the first time. */
   start() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return this.ctx; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { this.init(new C({ latencyHint: 'interactive' })); } catch { return null; } return this.ctx;
   }
   init(c) {
-    this.ctx = c; const lim = this.lim = c.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 8; lim.ratio.value = 8; lim.attack.value = 0.003; lim.release.value = 0.16; lim.connect(c.destination); this.out = c.createGain(); this.out.connect(lim); this.musicOut = c.createGain(); this.musicOut.connect(lim);
+    this.ctx = c; const lim = this.lim = c.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 8; lim.ratio.value = 8; lim.attack.value = 0.003; lim.release.value = 0.16; lim.connect(c.destination); this.out = c.createGain(); this.out.connect(lim); this.musicOut = c.createGain(); this.musicOut.connect(lim); this.voiceOut = c.createGain(); this.voiceOut.connect(lim);
     const n = c.sampleRate * 2, w = c.createBuffer(1, n, c.sampleRate), d = w.getChannelData(0), b = c.createBuffer(1, n, c.sampleRate), e = b.getChannelData(0); let q = 0; for (let i = 0; i < n; i++) { d[i] = R() * 2 - 1; q = (q + 0.04 * d[i]) / 1.02; e[i] = q * 4.5; } this.white = w; this.brown = b;
-    const L = Math.floor(c.sampleRate * 2.4), ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const x = ir.getChannelData(k); let lp = 0; for (let i = 0; i < L; i++) { const t = i / L; lp += ((R() * 2 - 1) - lp) * (0.65 - 0.5 * t); x[i] = lp * Math.pow(1 - t, 2.6); } } this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = 0.5; this.rev.connect(rg); rg.connect(this.out); this.mrev = c.createConvolver(); this.mrev.buffer = ir; const mg = c.createGain(); mg.gain.value = 0.55; this.mrev.connect(mg); mg.connect(this.musicOut); this.apply();
+    const L = Math.floor(c.sampleRate * 2.4), ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const x = ir.getChannelData(k); let lp = 0; for (let i = 0; i < L; i++) { const t = i / L; lp += ((R() * 2 - 1) - lp) * (0.65 - 0.5 * t); x[i] = lp * Math.pow(1 - t, 2.6); } } this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = 0.5; this.rev.connect(rg); rg.connect(this.out); this.mrev = c.createConvolver(); this.mrev.buffer = ir; const mg = c.createGain(); mg.gain.value = 0.55; this.mrev.connect(mg); mg.connect(this.musicOut); this.vrev = c.createConvolver(); this.vrev.buffer = ir; this.vrev.connect(this.voiceOut); this.apply();
   }
-  apply() { if (!this.ctx) return; const t = this.ctx.currentTime; this.out.gain.setTargetAtTime(settings.sound, t, 0.05); this.musicOut.gain.setTargetAtTime(settings.music * 0.75 * (this.duck ?? 1), t, 0.1); }
+  apply() { if (!this.ctx) return; const t = this.ctx.currentTime; const k = this.under < 1 ? 0.06 : 0.25; this.out.gain.setTargetAtTime(settings.sound * this.under, t, k); this.musicOut.gain.setTargetAtTime(settings.music * 0.75 * (this.duck ?? 1) * this.under, t, k); this.voiceOut.gain.setTargetAtTime(settings.voice * 0.8, t, 0.05); }
+  /** Everything else is turned down while somebody speaks. */
+  talking(on) { this.under = on ? 0.6 : 1; this.apply(); }
   /** One shot of filtered noise. */
   noise(o) {
     const c = this.ctx, t = c.currentTime + (o.at || 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = o.brown ? this.brown : this.white; s.loop = true; s.playbackRate.value = o.rate || 1; f.type = o.type || 'lowpass'; f.frequency.setValueAtTime(o.f0, t); if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t + o.dur); f.Q.value = o.q || 0.7; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime((o.vol * (this.mul || 1)), t + (o.a || 0.002)); g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur); s.connect(f); f.connect(g); this.end(g, o); s.start(t, R() * 1.5); s.stop(t + o.dur + 0.02); this.count(s);
@@ -73,7 +77,7 @@ export class Sound {
     src.connect(f1); src.connect(f2); f1.connect(m); f2.connect(m); m.connect(g); g.connect(bp); const o = c.createGain(); bp.connect(o); o.connect(this.out); src.start(t); src.stop(end); this.count(src); this.talk = { src, o };
     if (!clean) { this.noise({ f0: 2400, type: 'bandpass', dur: 0.09, vol: 0.12 }); this.noise({ at: dur, f0: 2100, type: 'bandpass', dur: 0.16, vol: 0.13 }); }
   }
-  hush() { if (!this.talk) return; const { src, o } = this.talk; this.talk = null; o.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02); try { src.stop(this.ctx.currentTime + 0.1); } catch { /* already over */ } }
+  hush() { this.voice.stop(); if (!this.talk) return; const { src, o } = this.talk; this.talk = null; o.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02); try { src.stop(this.ctx.currentTime + 0.1); } catch { /* already over */ } }
 
   /** Continuous engine note of the player's machine. engines: 1 or 2 */
   engine(on, p = {}) {

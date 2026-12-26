@@ -37,10 +37,14 @@ the briefings, and run, wave and chat in the film sequences.
 - **Co-op**: two on one screen, or up to four pilots online with a room code.
 - **Six difficulties**, super easy to insane, each with its own top 10 lists.
 - **English and Swedish**. Pick a flag on any menu screen, or use the settings.
+- **Recorded voices**: British controllers and pilots speak English, German crews
+  speak German. They give and answer orders, warn each other, joke on the radio
+  and mutter in the cockpit. Subtitles follow your language.
 - Demo mode, built-in help, film sequences, music for every mission, sound
   effects, rebindable keys, gamepad, touch, six themes and a free accent
   colour, and graphics levels from low to ultra.
-- Layouts for phones, tablets, desktops and 4K televisions.
+- Layouts for phones, tablets, desktops and 4K televisions. Radar and status grow
+  on large screens, and their size can be set.
 
 | Phone | Campaign map, in Swedish | Two players on one screen |
 | --- | --- | --- |

@@ -57,9 +57,18 @@ launcher's language.
 ### Settings
 
 Game (language, difficulty, theme, accent colour, films, radio text), Picture
-(graphics level and more), Sound, Controls and Keys. They are stored in the
+(graphics level, size of instruments, size of radar and status), Sound (music,
+effects, speech, small talk), Controls and Keys. They are stored in the
 browser, as is campaign progress. If the game is slow, choose a lower graphics
 level; "Automatic" adapts by itself.
+
+Radar and status (strength, spare aircraft, engine, bombs, speed and height) grow
+by themselves on large screens. **Settings → Picture → Size of radar and status**
+makes them larger or smaller still, on any screen.
+
+The British speak English and the Germans German; the subtitles are in the
+language you play in. **Settings → Sound** has the volume of the speech and
+switches for all speech and for the small talk between the fights.
 
 ## Running the server
 
