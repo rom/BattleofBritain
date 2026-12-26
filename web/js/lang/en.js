@@ -103,7 +103,7 @@ export default {
       bombs: ['Bombs away!'],
       hit: ['Direct hit!', 'Right on the button!'],
       solo: ['Steady. Steady. Wait for it.', 'Come on, old girl. Hold together.', 'Where are you? I know you’re up here.', 'Check the mirror. Check the sun. Check the mirror.', 'My hands are freezing.', 'Lovely morning for it. If one could only look at it.'],
-      chat: [['Red One, you fly like a farmer.', 'I am a farmer, Jan.', 'Then it is a compliment.'], ['Red Two, how is your fuel?', 'Enough to get home. If home is still there.'], ['Is it true that there is bacon tonight?', 'There was bacon this morning.', 'So. I must land faster.'], ['All quiet, Red Two?', 'Too quiet. I do not like it.'], ['From up here you can almost see Warsaw.', 'One day, Jan. One day.'], ['Red Section, less chatter on the line, please.', 'Sorry, Control.']],
+      chat: [['Red One, you fly like a farmer.', 'I am a farmer, Jan.', 'Then it is a compliment.'], ['Red Two, how is your fuel?', 'Enough to get home. If home is still there.'], ['Is it true that there is bacon tonight?', 'There was bacon this morning.', 'So. I must land faster.'], ['All quiet, Red Two?', 'Much too quiet. That is never good.'], ['From up here you can almost see Warsaw.', 'One day, Jan. One day.'], ['Red Section, less chatter on the line, please.', 'Sorry, Control.']],
       home: ['They are turning for home. Well done, Red Section.', 'Red Section, pancake. The kettle is on.'],
       fail: ['Break off, Red Section. Come home. All of you.'],
     },

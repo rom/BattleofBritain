@@ -103,7 +103,7 @@ export default {
       bombs: ['Bomberna fällda!'],
       hit: ['Fullträff!', 'Mitt i prick!'],
       solo: ['Lugnt. Lugnt. Vänta.', 'Kom igen, gumman. Håll ihop.', 'Var är du? Jag vet att du är här uppe.', 'Kolla spegeln. Kolla solen. Kolla spegeln.', 'Jag fryser om händerna.', 'Härlig dag för det. Om man bara hann titta på den.'],
-      chat: [['Röd ett, du flyger som en bonde.', 'Jag är bonde, Jan.', 'Då är det en komplimang.'], ['Röd två, hur ligger du till med bränsle?', 'Nog för att komma hem. Om hemmet finns kvar.'], ['Är det sant att det blir bacon i kväll?', 'Det fanns bacon i morse.', 'Jaha. Jag måste landa fortare.'], ['Lugnt, Röd två?', 'För lugnt. Jag tycker inte om det.'], ['Härifrån kan man nästan se Warszawa.', 'En dag, Jan. En dag.'], ['Röd rote, mindre prat på linjen, tack.', 'Förlåt, ledningen.']],
+      chat: [['Röd ett, du flyger som en bonde.', 'Jag är bonde, Jan.', 'Då är det en komplimang.'], ['Röd två, hur ligger du till med bränsle?', 'Nog för att komma hem. Om hemmet finns kvar.'], ['Är det sant att det blir bacon i kväll?', 'Det fanns bacon i morse.', 'Jaha. Jag måste landa fortare.'], ['Lugnt, Röd två?', 'Alldeles för lugnt. Det är aldrig bra.'], ['Härifrån kan man nästan se Warszawa.', 'En dag, Jan. En dag.'], ['Röd rote, mindre prat på linjen, tack.', 'Förlåt, ledningen.']],
       home: ['De vänder hemåt. Bra gjort, Röd rote.', 'Röd rote, kom hem och landa. Tevattnet kokar.'],
       fail: ['Avbryt, Röd rote. Kom hem. Allihop.'],
     },

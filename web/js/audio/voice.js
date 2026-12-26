@@ -2,7 +2,7 @@
 // are clean; the radio, the intercom and the oxygen mask are added here.
 import { settings } from '../settings.js';
 
-const BASE = new URL('../../assets/voice/', import.meta.url), WAIT = 900;
+const BASE = new URL('../../assets/voice/', import.meta.url), WAIT = 1500;
 const curve = (() => { const c = new Float32Array(257); for (let i = 0; i < 257; i++) c[i] = Math.tanh((i / 128 - 1) * 2.4) * 0.82; return c; })();
 const shape = {
   radio: { hp: 420, lp: 2900, mid: 7, vol: 1.15, drive: true, hiss: 0.028 },
@@ -33,6 +33,6 @@ export class Voice {
   }
   get speaking() { return !!this.now; }
   /** How far the mouth is open, 0 to 1; -1 when nobody speaks. */
-  level() { const n = this.now; if (!n) return -1; const d = this.data ||= new Uint8Array(512); n.ear.getByteTimeDomainData(d); let s = 0; for (const v of d) s += (v - 128) ** 2; return Math.min(1, Math.sqrt(s / 512) / 26); }
+  level() { const n = this.now; if (!n) return -1; const d = this.data ||= new Uint8Array(512); n.ear.getByteTimeDomainData(d); let s = 0; for (const v of d) s += (v - 128) ** 2; return Math.min(1, Math.sqrt(s / 512) / 38); }
   stop() { this.no++; const n = this.now; if (!n) return; this.now = null; const t = this.sound.ctx.currentTime; n.g.gain.setTargetAtTime(0, t, 0.02); for (const s of n.all) try { s.stop(t + 0.1); } catch { /* already over */ } this.sound.talking(false); }
 }
